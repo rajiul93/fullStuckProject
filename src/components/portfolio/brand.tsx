@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 
 export function Brand() {
@@ -5,12 +6,16 @@ export function Brand() {
     <Link
       href="/#home"
       className="portfolio-brand"
-      aria-label="Rajiul Islam — home"
+      aria-label="Rajiul Rayhan — home"
     >
-      <span className="brand-mark" aria-hidden="true">
-        R<span>.</span>
-      </span>
-      <span className="brand-name">RAJIUL</span>
+      <Image
+        src="/images/logo-rayhan-signature.png"
+        alt=""
+        width={785}
+        height={200}
+        className="brand-logo"
+        priority
+      />
     </Link>
   );
 }

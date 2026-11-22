@@ -33,7 +33,7 @@ export default function PortfolioContactForm() {
     if (!service || !template || !publicKey) {
       setStatus('error');
       setFeedback(
-        'The contact form is currently unavailable. Please email developer.rajiul@gmail.com directly.',
+        'The contact form is currently unavailable. Please email hello@rajiulrayhan.com directly.',
       );
       return;
     }
@@ -162,7 +162,7 @@ export default function PortfolioContactForm() {
               {status === 'error' && (
                 <>
                   {' '}
-                  <a href="mailto:developer.rajiul@gmail.com">
+                  <a href="mailto:hello@rajiulrayhan.com">
                     Send an email <ArrowRight size={13} />
                   </a>
                 </>

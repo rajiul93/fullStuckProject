@@ -1,11 +1,18 @@
 import Image from 'next/image';
-import { ArrowRight, Code2 } from 'lucide-react';
+import { ArrowRight, Code2, Database } from 'lucide-react';
 import {
+  SiCloudflare,
   SiExpress,
+  SiGithub,
   SiMongodb,
+  SiMongoose,
   SiNextdotjs,
   SiNodedotjs,
+  SiPostgresql,
+  SiPrisma,
   SiReact,
+  SiRedis,
+  SiSupabase,
   SiTailwindcss,
   SiTypescript,
 } from 'react-icons/si';
@@ -20,15 +27,15 @@ export default function PortfolioHero() {
       className="portfolio-hero portfolio-container"
     >
       <Reveal className="hero-copy" group>
+        {/* Hidden for now — restore to bring back the eyebrow line.
         <div data-reveal-item className="hero-intro">
           <span className="status-dot" /> MERN STACK DEVELOPER · FRONT-END
           FOCUS
         </div>
+        */}
         <h1 data-reveal-item id="hero-title">
-          <span className="sr-only">Rajiul Islam, MERN stack developer — </span>
-          Front-end first.
-          <br />
-          Full-stack <span>ready.</span>
+          <span className="sr-only">Rajiul Islam — </span>
+          Full-stack <span>engineer.</span>
         </h1>
         <p data-reveal-item className="hero-description">
           I&apos;m Rajiul Islam — a Full-stack developer who starts with your
@@ -59,6 +66,14 @@ export default function PortfolioHero() {
             { name: 'Node.js', Icon: SiNodedotjs, color: '#83b449' },
             { name: 'Express', Icon: SiExpress, color: '#f4f5f4' },
             { name: 'MongoDB', Icon: SiMongodb, color: '#47a248' },
+            { name: 'Mongoose', Icon: SiMongoose, color: '#c94040' },
+            { name: 'Prisma', Icon: SiPrisma, color: '#f4f5f4' },
+            { name: 'PostgreSQL', Icon: SiPostgresql, color: '#4f8fd6' },
+            { name: 'Neon DB', Icon: Database, color: '#00e599' },
+            { name: 'Redis', Icon: SiRedis, color: '#ff4438' },
+            { name: 'Cloudflare', Icon: SiCloudflare, color: '#f38020' },
+            { name: 'GitHub', Icon: SiGithub, color: '#f4f5f4' },
+            { name: 'Supabase', Icon: SiSupabase, color: '#3ecf8e' },
           ].map(({ name, Icon, color }) => (
             <span key={name}>
               <Icon size={23} style={{ color }} aria-hidden="true" />
@@ -71,10 +86,14 @@ export default function PortfolioHero() {
         <div className="hero-portrait">
           <span className="portrait-outline" aria-hidden="true" />
           <div className="portrait-note" aria-hidden="true">
-            Build interfaces
-            <br />
-            that matter.
-            <span />
+            <span className="portrait-note-kicker">
+              <span className="portrait-note-dot" /> Craft principle
+            </span>
+            <span className="portrait-note-text">
+              Build interfaces
+              <br />
+              that <em>matter.</em>
+            </span>
           </div>
           <Image
             src="/images/rajiul-hero-cutout.png"
@@ -90,20 +109,29 @@ export default function PortfolioHero() {
             </span>
             <div>
               <strong>Rajiul Islam</strong>
-              <span>MERN Stack Developer</span>
-              <small>Front-end focus · React &amp; Next.js</small>
+              <span>Full-Stack Developer</span>
+              <small>Built around your business.</small>
             </div>
           </div>
           <div className="portrait-tech" aria-label="Primary stack">
-            <span>
-              <SiReact /> React
-            </span>
-            <span>
-              <SiNextdotjs /> Next.js
-            </span>
-            <span>
-              <SiTypescript /> TypeScript
-            </span>
+            <div className="portrait-tech-icons">
+              {[
+                { name: 'React', Icon: SiReact, color: '#61dafb' },
+                { name: 'Next.js', Icon: SiNextdotjs, color: '#f4f5f4' },
+                { name: 'TypeScript', Icon: SiTypescript, color: '#3178c6' },
+                { name: 'Node.js', Icon: SiNodedotjs, color: '#83b449' },
+                { name: 'PostgreSQL', Icon: SiPostgresql, color: '#4f8fd6' },
+              ].map(({ name, Icon, color }) => (
+                <span key={name} className="portrait-tech-icon" title={name}>
+                  <Icon style={{ color }} aria-hidden="true" />
+                  <span className="sr-only">{name}</span>
+                </span>
+              ))}
+            </div>
+            <div className="portrait-tech-label">
+              <strong>End-to-end stack</strong>
+              <small>UI · API · Database</small>
+            </div>
           </div>
         </div>
       </Reveal>

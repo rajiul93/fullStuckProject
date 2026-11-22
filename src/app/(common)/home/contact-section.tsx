@@ -8,7 +8,7 @@ import { BsTelephoneForward } from 'react-icons/bs';
 import { toast } from 'sonner';
 
 const ContactSection = () => {
-  const email = 'developer.rajiul@gmail.com';
+  const email = 'hello@rajiulrayhan.com';
   const phone = '+88 01986570093';
 
   const handleCopy = async (text: string, label: string) => {
