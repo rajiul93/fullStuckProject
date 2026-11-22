@@ -370,24 +370,51 @@ html:has(.portfolio) {
 .portrait-note {
   position: absolute;
   z-index: 2;
-  right: 24px;
-  top: 27px;
-  color: #e6efe2;
-  font-family: Georgia, serif;
+  right: 22px;
+  top: 24px;
+  display: grid;
+  gap: 10px;
+  max-width: 220px;
+  padding: 14px 18px 16px;
+  border: 1px solid #ffffff1f;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #121c1ccc, #0b1212b3);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    0 18px 40px -18px #000c,
+    inset 0 1px 0 #ffffff14;
+  color: #eef4ec;
   font-size: 22px;
-  font-style: italic;
-  transform: rotate(-12deg);
-  line-height: 1.45;
-  /* Keeps the decorative note legible over the portrait background. */
-  text-shadow:
-    0 1px 3px #000c,
-    0 0 14px #000a;
 }
-.portrait-note span {
-  display: block;
-  width: 64px;
-  border-top: 2px solid #baff4b70;
-  margin: 7px 0 0 auto;
+.portrait-note-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #9fb0ad;
+}
+.portrait-note-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--p-lime);
+  box-shadow: 0 0 10px var(--p-lime);
+}
+.portrait-note-text {
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.portrait-note-text em {
+  font-style: normal;
+  background: linear-gradient(90deg, var(--p-lime), #6ef3c5);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .portrait-caption {
   position: absolute;
@@ -431,28 +458,57 @@ html:has(.portfolio) {
 .portrait-tech {
   position: absolute;
   right: 16px;
-  bottom: 28px;
+  bottom: 20px;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 13px 14px;
-  border: 1px solid #394747;
-  border-radius: 8px;
-  background: #111b1de6;
-  backdrop-filter: blur(10px);
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #ffffff1f;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #121c1ccc, #0b1212b3);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    0 18px 40px -18px #000c,
+    inset 0 1px 0 #ffffff14;
 }
-.portrait-tech span {
+.portrait-tech-icons {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #adbec6;
-  font-size: 13px;
+}
+.portrait-tech .portrait-tech-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #0d1617;
+  border: 1px solid #2c3a3b;
+  box-shadow: 0 0 0 2px #0b1212;
+  transition: transform 0.25s;
+}
+.portrait-tech .portrait-tech-icon + .portrait-tech-icon {
+  margin-left: -8px;
+}
+.portrait-tech .portrait-tech-icon:hover {
+  transform: translateY(-3px);
 }
 .portrait-tech svg {
-  width: 18px;
-  height: 18px;
-  color: #48bad4;
+  width: 16px;
+  height: 16px;
+}
+.portrait-tech-label strong {
+  display: block;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  color: #eef4ec;
+}
+.portrait-tech-label small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8fa09d;
 }
 .portfolio-section {
   border-top: 1px solid var(--p-line);
@@ -1391,9 +1447,6 @@ html:has(.portfolio) {
     bottom: 14px;
     padding: 10px;
   }
-  .portrait-tech span {
-    font-size: 11px;
-  }
   .portrait-note {
     right: 14px;
     top: 20px;
@@ -1541,9 +1594,6 @@ html:has(.portfolio) {
     bottom: 18px;
     gap: 14px;
     padding: 14px;
-  }
-  .portrait-tech span {
-    font-size: 13px;
   }
   .portrait-note {
     right: 25px;
@@ -1710,9 +1760,6 @@ html:has(.portfolio) {
     bottom: 14px;
     gap: 12px;
     padding: 11px;
-  }
-  .portrait-tech span {
-    font-size: 12px;
   }
   .portrait-note {
     font-size: 21px;
