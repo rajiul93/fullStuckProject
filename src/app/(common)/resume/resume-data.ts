@@ -6,7 +6,7 @@ export const resumeData = {
   },
   contact: {
     phone: '+880 1986570093',
-    email: 'developer.rajiul@gmail.com',
+    email: 'hello@rajiulrayhan.com',
     linkedInUrl: 'https://www.linkedin.com/in/rajiul-islam-rayhan',
     linkedInLabel: 'LinkedIn Profile',
     portfolioUrl: 'https://rajiul-portfolio.netlify.app',

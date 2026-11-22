@@ -151,6 +151,19 @@ html:has(.portfolio) {
   color: var(--p-text);
   flex-shrink: 0;
 }
+.brand-logo {
+  display: block;
+  width: auto;
+  height: 54px;
+}
+.portfolio-footer .brand-logo {
+  height: 46px;
+}
+@media (max-width: 640px) {
+  .brand-logo {
+    height: 42px;
+  }
+}
 .brand-mark {
   font-size: 39px;
   line-height: 1;
@@ -224,24 +237,6 @@ html:has(.portfolio) {
 .portfolio-button:disabled {
   opacity: 0.65;
   cursor: wait;
-}
-/* Space-themed cursors for mouse users. Scoped with :has() so modals portalled to <body> share them
-   and the admin area keeps system cursors; hotspots sit at the arrow tip and fingertip. */
-@media (pointer: fine) {
-  body:has(.portfolio) {
-    cursor:
-      url('/cursors/space-arrow.svg') 4 3,
-      auto;
-  }
-  body:has(.portfolio)
-    :is(a[href], button:not(:disabled), [role='tab'], summary, label[for], select) {
-    cursor:
-      url('/cursors/space-hand.svg') 12 2,
-      pointer;
-  }
-  body:has(.portfolio) :is(input, textarea) {
-    cursor: text;
-  }
 }
 .button-primary {
   background: var(--p-lime);
