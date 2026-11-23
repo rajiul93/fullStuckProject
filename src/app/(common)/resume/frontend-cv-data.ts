@@ -19,7 +19,7 @@ type Experience = {
 
 const experiences: Experience[] = [
   {
-    jobTitle: 'Front-End Developer',
+    jobTitle: 'Full-Stack Developer',
     company: 'Digeon (digeon.co.uk)',
     period: 'May 2026 - Present',
     location: 'Remote — UK-based company',
@@ -45,7 +45,7 @@ const experiences: Experience[] = [
     ],
   },
   {
-    jobTitle: 'Junior Front-End Developer',
+    jobTitle: 'Junior MERN Stack Developer',
     company: 'Waditaslim Tech',
     period: 'Jan 2025 - May 2026',
     location: 'Remote — Dubai-based company',

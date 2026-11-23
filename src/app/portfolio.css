@@ -1922,6 +1922,163 @@ html:has(.portfolio) {
     aspect-ratio: 1.35;
   }
 }
+/* Mobile hero: one-line headline, side-by-side buttons, two scrolling stack rows. */
+.hero-marquee,
+.swipe-hint {
+  display: none;
+}
+@keyframes hero-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (max-width: 639px) {
+  .portfolio-hero > * {
+    min-width: 0;
+  }
+  .portfolio-hero h1 {
+    white-space: nowrap;
+    font-size: clamp(1.75rem, calc((100vw - 40px) / 9), 2.4rem);
+  }
+  .hero-actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .hero-actions .portfolio-button {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 7px;
+    padding-inline: 10px;
+    font-size: clamp(12px, 3.5vw, 14px);
+  }
+  .hero-actions .portfolio-button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .hero-stack {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    padding: 0;
+  }
+  .hero-marquee {
+    display: grid;
+    gap: 12px;
+    margin-top: 26px;
+    margin-inline: -18px;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .hero-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: hero-marquee 32s linear infinite;
+  }
+  .hero-marquee-track.is-reverse {
+    animation-direction: reverse;
+  }
+  /* Mobile: centered headings and intros; long body copy stays left-aligned. */
+  .portfolio-hero h1,
+  .hero-description,
+  .portfolio-section-heading,
+  .portfolio-section-heading > div,
+  .selected-heading-aside,
+  .collection-intro,
+  .journey-heading,
+  .blog-heading-row,
+  .blog-heading-row > div,
+  .contact-copy,
+  .about-copy > h2,
+  .expertise-wrap > .portfolio-eyebrow {
+    text-align: center;
+    align-items: center;
+  }
+  .hero-description {
+    margin-inline: auto;
+  }
+  .portfolio-eyebrow {
+    justify-content: center;
+  }
+  .portfolio-eyebrow::before {
+    content: '';
+    height: 1px;
+    width: 33px;
+    background: #85949a;
+    opacity: 0.6;
+  }
+  .about-copy > .portfolio-eyebrow,
+  .about-copy > h2 {
+    justify-content: center;
+    text-align: center;
+  }
+  .selected-heading-aside,
+  .blog-heading-row,
+  .portfolio-blog-section .blog-heading-row {
+    flex-direction: column;
+    align-items: center;
+  }
+  /* "More things I've built": swipeable row instead of 17 stacked cards. */
+  .project-collection-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .project-count {
+    text-align: center;
+  }
+  .swipe-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--p-lime);
+  }
+  .project-filters,
+  .project-grid {
+    margin-inline: -18px;
+    padding-inline: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .project-filters::-webkit-scrollbar,
+  .project-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .project-filters {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  .project-filter {
+    flex-shrink: 0;
+  }
+  .project-grid {
+    display: flex;
+    gap: 14px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 18px;
+    padding-bottom: 6px;
+    overscroll-behavior-x: contain;
+  }
+  .project-grid > div {
+    flex: 0 0 86%;
+    scroll-snap-align: start;
+  }
+  .hero-marquee-track > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-right: 10px;
+    padding: 7px 12px;
+    border: 1px solid #ffffff14;
+    border-radius: 999px;
+    background: #ffffff08;
+    font-size: 12px;
+    color: #c2cdd2;
+    white-space: nowrap;
+  }
+}
 @media (max-width: 379px) {
   .portrait-tech {
     display: none;

@@ -104,7 +104,7 @@ export function JourneySection() {
         <div className="journey-heading">
           <Eyebrow>Experience & education</Eyebrow>
           <h2 id="experience-heading">
-            My journey
+            My journey{' '}
             <br />
             <span className="lime">so far.</span>
           </h2>

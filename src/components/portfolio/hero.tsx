@@ -19,6 +19,26 @@ import {
 import Resume from '@/components/common-component/resume/resume';
 import { Reveal } from './motion';
 
+const stack = [
+            { name: 'React', Icon: SiReact, color: '#61dafb' },
+            { name: 'Next.js', Icon: SiNextdotjs, color: '#f4f5f4' },
+            { name: 'TypeScript', Icon: SiTypescript, color: '#3178c6' },
+            { name: 'Tailwind CSS', Icon: SiTailwindcss, color: '#38bdf8' },
+            { name: 'Node.js', Icon: SiNodedotjs, color: '#83b449' },
+            { name: 'Express', Icon: SiExpress, color: '#f4f5f4' },
+            { name: 'MongoDB', Icon: SiMongodb, color: '#47a248' },
+            { name: 'Mongoose', Icon: SiMongoose, color: '#c94040' },
+            { name: 'Prisma', Icon: SiPrisma, color: '#f4f5f4' },
+            { name: 'PostgreSQL', Icon: SiPostgresql, color: '#4f8fd6' },
+            { name: 'Neon DB', Icon: Database, color: '#00e599' },
+            { name: 'Redis', Icon: SiRedis, color: '#ff4438' },
+            { name: 'Cloudflare', Icon: SiCloudflare, color: '#f38020' },
+            { name: 'GitHub', Icon: SiGithub, color: '#f4f5f4' },
+            { name: 'Supabase', Icon: SiSupabase, color: '#3ecf8e' },
+          ];
+const stackRowA = stack.slice(0, Math.ceil(stack.length / 2));
+const stackRowB = stack.slice(Math.ceil(stack.length / 2));
+
 export default function PortfolioHero() {
   return (
     <section
@@ -58,27 +78,27 @@ export default function PortfolioHero() {
           className="hero-stack"
           aria-label="Core technologies"
         >
-          {[
-            { name: 'React', Icon: SiReact, color: '#61dafb' },
-            { name: 'Next.js', Icon: SiNextdotjs, color: '#f4f5f4' },
-            { name: 'TypeScript', Icon: SiTypescript, color: '#3178c6' },
-            { name: 'Tailwind CSS', Icon: SiTailwindcss, color: '#38bdf8' },
-            { name: 'Node.js', Icon: SiNodedotjs, color: '#83b449' },
-            { name: 'Express', Icon: SiExpress, color: '#f4f5f4' },
-            { name: 'MongoDB', Icon: SiMongodb, color: '#47a248' },
-            { name: 'Mongoose', Icon: SiMongoose, color: '#c94040' },
-            { name: 'Prisma', Icon: SiPrisma, color: '#f4f5f4' },
-            { name: 'PostgreSQL', Icon: SiPostgresql, color: '#4f8fd6' },
-            { name: 'Neon DB', Icon: Database, color: '#00e599' },
-            { name: 'Redis', Icon: SiRedis, color: '#ff4438' },
-            { name: 'Cloudflare', Icon: SiCloudflare, color: '#f38020' },
-            { name: 'GitHub', Icon: SiGithub, color: '#f4f5f4' },
-            { name: 'Supabase', Icon: SiSupabase, color: '#3ecf8e' },
-          ].map(({ name, Icon, color }) => (
+          {stack.map(({ name, Icon, color }) => (
             <span key={name}>
               <Icon size={23} style={{ color }} aria-hidden="true" />
               <span>{name}</span>
             </span>
+          ))}
+        </div>
+        {/* Mobile: two auto-scrolling rows (opposite directions) instead of a tall wrapped list. */}
+        <div data-reveal-item className="hero-marquee" aria-hidden="true">
+          {[stackRowA, stackRowB].map((row, rowIndex) => (
+            <div
+              key={rowIndex}
+              className={`hero-marquee-track${rowIndex ? ' is-reverse' : ''}`}
+            >
+              {[...row, ...row].map(({ name, Icon, color }, i) => (
+                <span key={`${name}-${i}`}>
+                  <Icon size={18} style={{ color }} />
+                  {name}
+                </span>
+              ))}
+            </div>
           ))}
         </div>
       </Reveal>

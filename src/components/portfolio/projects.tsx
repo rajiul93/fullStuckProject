@@ -42,6 +42,8 @@ export default function PortfolioProjects({
   const [filter, setFilter] = useState<Filter>('all');
   const [filteredOnce, setFilteredOnce] = useState(false);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  // On mobile the grid is a horizontal swipe row; start each filter from the first card.
+  const grid = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const curated = ['3', '4', 'prep-study-platform'].flatMap(
     (id) => projects.find((project) => project.id === id) || [],
@@ -138,6 +140,12 @@ export default function PortfolioProjects({
             {isPending
               ? 'Loading projects…'
               : `${visible.length} ${visible.length === 1 ? 'project' : 'projects'}${filter === 'all' ? ' in the collection' : ` · ${filter}`}`}
+            {visible.length > 1 && (
+              <span className="swipe-hint" aria-hidden="true">
+                {' '}
+                · Swipe <ArrowRight size={13} />
+              </span>
+            )}
           </p>
           <LayoutGroup id="project-filters">
             <div
@@ -161,6 +169,7 @@ export default function PortfolioProjects({
                   onClick={() => {
                     setFilteredOnce(true);
                     setFilter(value);
+                    grid.current?.scrollTo({ left: 0 });
                   }}
                   className={`project-filter ${filter === value ? 'is-active' : ''}`}
                 >
@@ -192,6 +201,7 @@ export default function PortfolioProjects({
         <div
           role="tabpanel"
           id="project-grid"
+          ref={grid}
           aria-labelledby={`filter-${filter}`}
           tabIndex={0}
           className="project-grid"
