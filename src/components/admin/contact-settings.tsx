@@ -38,20 +38,19 @@ export default function ContactSettings() {
     }
   }
   if (loading) return <p role="status">Loading contact settings…</p>;
-  if (loadError)
-    return (
-      <p role="alert" className="text-red-400">
-        {loadError}
-      </p>
-    );
   return (
     <div className="max-w-2xl">
-      <h2 className="text-2xl font-bold">Contact form (EmailJS)</h2>
+      <h1 className="text-3xl font-bold">Contact email (EmailJS)</h1>
       <p className="mt-3 text-muted-foreground">
         Messages from the website contact form are sent through EmailJS. The
         template must use the variables {'{{name}}'}, {'{{email}}'} and{' '}
         {'{{message}}'}.
       </p>
+      {loadError && (
+        <p role="alert" className="mt-4 text-sm text-red-400">
+          Could not load saved settings: {loadError}
+        </p>
+      )}
       <form
         onSubmit={save}
         className="mt-8 space-y-6 rounded-xl border border-border bg-card p-6"

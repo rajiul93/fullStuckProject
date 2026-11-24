@@ -1,5 +1,7 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // One SQL query (JOIN) per `include` instead of one per relation: fewer round trips to Neon.
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
