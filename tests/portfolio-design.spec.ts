@@ -318,13 +318,10 @@ test('contact form exposes validation, loading, delivery success and provider er
   const pending = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route(
-    'https://api.emailjs.com/api/v1.0/email/send',
-    async (route) => {
-      await pending;
-      await route.fulfill({ status: 200, body: 'OK' });
-    },
-  );
+  await page.route('**/api/contact', async (route) => {
+    await pending;
+    await route.fulfill({ status: 200, json: { success: true } });
+  });
   await form.getByRole('button', { name: 'Send message', exact: true }).click();
   await expect(
     form.getByRole('button', { name: 'Sending message…', exact: true }),
@@ -334,9 +331,9 @@ test('contact form exposes validation, loading, delivery success and provider er
     'Your message has been sent. Thanks for getting in touch.',
   );
   await expect(form.getByLabel('Your name', { exact: true })).toHaveValue('');
-  await page.unroute('https://api.emailjs.com/api/v1.0/email/send');
-  await page.route('https://api.emailjs.com/api/v1.0/email/send', (route) =>
-    route.fulfill({ status: 500, body: 'Provider error' }),
+  await page.unroute('**/api/contact');
+  await page.route('**/api/contact', (route) =>
+    route.fulfill({ status: 502, json: {} }),
   );
   await form.getByLabel('Your name', { exact: true }).fill('Portfolio Visitor');
   await form

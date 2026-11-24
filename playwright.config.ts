@@ -32,9 +32,6 @@ export default defineConfig({
       ADMIN_PASSWORD: 'Portfolio-test-only-2026!',
       NEXT_PUBLIC_SITE_URL: origin,
       NEXT_DIST_DIR: '.next-playwright',
-      NEXT_PUBLIC_EMAILJS_SERVICE_ID: 'test-service',
-      NEXT_PUBLIC_EMAILJS_TEMPLATE_ID: 'test-template',
-      NEXT_PUBLIC_EMAILJS_PUBLIC_KEY: 'test-public-key',
     },
   },
 });

@@ -13,7 +13,7 @@ The homepage follows the supplied graphite/lime reference: Navbar → Hero → S
 - The actual `dashboard-01` shadcn block was installed and adapted for `/admin`: responsive sidebar, real summary counts, searchable/status-filtered project table, image management and R2 settings. `/dashboard` redirects to the protected admin route. Template revenue, customers and analytics were removed.
 - `/blogs` now reuses the existing local article content, and `/contact` reuses the homepage contact form.
 
-For email delivery, supply the three `NEXT_PUBLIC_EMAILJS_*` variables from `.env.example` and restart/rebuild. The form includes validation, pending, success and provider-error states; without configuration it offers the real direct email address and never claims delivery succeeded. The tests use test-only EmailJS values and intercept the transport, so they never send email.
+Contact form messages are sent by `POST /api/contact` through your own mailbox over SMTP (e.g. Hostinger: `smtp.hostinger.com`, port 465, SSL). Enter the SMTP details in Admin → Contact email; saving checks the login first and the password is stored encrypted with `SETTINGS_ENCRYPTION_KEY`. The form includes validation, pending, success and error states; without configuration it offers the direct email address and never claims delivery succeeded. The tests intercept `/api/contact`, so they never send email.
 
 The design checks in `tests/portfolio-design.spec.ts` cover section order, the full collection, all filters, responsive column counts, same-page scrolling, mobile navigation, keyboard dialogs, reduced motion, server-visible content with JavaScript disabled and contact states. Browser tests use `.next-playwright` so they can run alongside the local development server.
 
