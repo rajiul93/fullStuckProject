@@ -54,11 +54,11 @@ export default function PortfolioHero() {
         </div>
         */}
         <h1 data-reveal-item id="hero-title">
-          <span className="sr-only">Rajiul Islam — </span>
+          <span className="sr-only">Rajiul Islam Rayhan — </span>
           Full-stack <span>engineer.</span>
         </h1>
         <p data-reveal-item className="hero-description">
-          I&apos;m Rajiul Islam — a Full-stack developer who starts with your
+          I&apos;m Rajiul Islam Rayhan — a Full-stack developer who starts with your
           business, not the code. I take the time to understand what you or
           your team really need, then design and build the product around it:
           fast, accessible React &amp; Next.js interfaces backed by Node.js,
@@ -117,7 +117,7 @@ export default function PortfolioHero() {
           </div>
           <Image
             src="/images/rajiul-hero-cutout.png"
-            alt="Portrait of Rajiul Islam wearing a black blazer"
+            alt="Portrait of Rajiul Islam Rayhan wearing a black blazer"
             fill
             priority
             sizes="(min-width: 1024px) 440px, (min-width: 640px) 480px, 85vw"
@@ -128,7 +128,7 @@ export default function PortfolioHero() {
               <Code2 size={20} />
             </span>
             <div>
-              <strong>Rajiul Islam</strong>
+              <strong>Rajiul Islam Rayhan</strong>
               <span>Full-Stack Developer</span>
               <small>Built around your business.</small>
             </div>

@@ -83,7 +83,7 @@ const Navbar = () => {
           <Link href="/" className="flex items-center gap-2">
             <Image
               src="/logo.png"
-              alt="Rajiul Islam logo"
+              alt="Rajiul Islam Rayhan logo"
               width={36}
               height={36}
               className="h-9 w-9 object-contain"

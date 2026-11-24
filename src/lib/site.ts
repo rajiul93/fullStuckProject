@@ -16,11 +16,13 @@ export function siteUrl() {
 }
 
 export const site = {
-  name: 'Rajiul Islam',
+  name: 'Rajiul Islam Rayhan',
+  /** Other names people search for; used as schema.org alternateName. */
+  alternateNames: ['Rajiul Rayhan', 'Rajiul Islam'],
   role: 'Full-Stack Developer',
-  title: 'Rajiul Islam | Full-Stack Developer — React, Next.js & Node.js',
+  title: 'Rajiul Islam Rayhan | Full-Stack Developer — React, Next.js & Node.js',
   description:
-    'Rajiul Islam is a full-stack developer from Bangladesh who starts with your business, then builds fast React and Next.js products backed by Node.js APIs, PostgreSQL and MongoDB.',
+    'Rajiul Islam Rayhan is a full-stack developer from Bangladesh who starts with your business, then builds fast React and Next.js products backed by Node.js APIs, PostgreSQL and MongoDB.',
   keywords: [
     'Rajiul Islam',
     'Rajiul Rayhan',

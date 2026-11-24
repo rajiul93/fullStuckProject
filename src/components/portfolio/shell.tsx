@@ -4,6 +4,7 @@ import { PortfolioMotion } from './motion';
 import { Brand } from './brand';
 import { ArrowUp } from 'lucide-react';
 import InteractiveGridBackground from './interactive-grid-background';
+import { WhatsAppButton } from './whatsapp-button';
 
 export function PortfolioShell({ children }: { children: ReactNode }) {
   return (
@@ -19,7 +20,7 @@ export function PortfolioShell({ children }: { children: ReactNode }) {
           <div className="portfolio-container footer-inner">
             <Brand />
             <p>
-              © {new Date().getFullYear()} Rajiul Islam. All rights reserved.
+              © {new Date().getFullYear()} Rajiul Islam Rayhan. All rights reserved.
             </p>
             <a href="#top" className="footer-top">
               Back to top <ArrowUp size={14} />
@@ -27,6 +28,7 @@ export function PortfolioShell({ children }: { children: ReactNode }) {
           </div>
         </footer>
       </PortfolioMotion>
+      <WhatsAppButton />
     </div>
   );
 }

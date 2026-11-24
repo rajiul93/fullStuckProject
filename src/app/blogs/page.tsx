@@ -7,7 +7,7 @@ import { ArticleCard } from '@/components/portfolio/article-card';
 export const metadata: Metadata = pageMetadata({
   title: 'Writing on React, Next.js & Full-Stack Development',
   description:
-    'Development notes by Rajiul Islam on front-end performance, Next.js, APIs and state management for full-stack apps.',
+    'Development notes by Rajiul Islam Rayhan on front-end performance, Next.js, APIs and state management for full-stack apps.',
   path: '/blogs',
 });
 export default function BlogsPage() {

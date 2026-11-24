@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
     default: site.title,
-    template: '%s | Rajiul Islam',
+    template: '%s | Rajiul Islam Rayhan',
   },
   description: site.description,
   keywords: site.keywords,
