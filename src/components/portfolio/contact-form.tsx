@@ -27,10 +27,11 @@ export default function PortfolioContactForm() {
   async function submit(values: Values) {
     setStatus('idle');
     setFeedback('');
-    const service = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
-    const template = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
-    const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
-    if (!service || !template || !publicKey) {
+    // Keys are managed from Admin → Settings (falls back to NEXT_PUBLIC_EMAILJS_* env vars).
+    const config = await fetch('/api/contact-config', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null);
+    if (!config?.serviceId || !config?.templateId || !config?.publicKey) {
       setStatus('error');
       setFeedback(
         'The contact form is currently unavailable. Please email hello@rajiulrayhan.com directly.',
@@ -39,10 +40,10 @@ export default function PortfolioContactForm() {
     }
     try {
       await emailjs.send(
-        service,
-        template,
+        config.serviceId,
+        config.templateId,
         { name: values.name, email: values.email, message: values.message },
-        publicKey,
+        config.publicKey,
       );
       setStatus('success');
       setFeedback('Your message has been sent. Thanks for getting in touch.');
