@@ -79,3 +79,17 @@ export const storageSchema = z.object({
   accessKeyId: z.string().trim().max(256).optional().default(''),
   secretAccessKey: z.string().trim().max(256).optional().default(''),
 });
+
+const emailJsId = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(3, `${label} is required.`)
+    .max(100)
+    .regex(/^[\w-]+$/, `${label} can only contain letters, numbers, _ and -.`);
+
+export const contactSettingsSchema = z.object({
+  serviceId: emailJsId('Service ID'),
+  templateId: emailJsId('Template ID'),
+  publicKey: emailJsId('Public key'),
+});

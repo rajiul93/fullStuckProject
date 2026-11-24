@@ -83,3 +83,13 @@ model LoginAttempt {
   count      Int      @default(1)
   startedAt  DateTime @default(now())
 }
+
+// Single row (id = "default") holding the EmailJS keys used by the public contact form.
+// All three values are browser-public by EmailJS design, so they are stored as plain text.
+model ContactSettings {
+  id         String   @id @default("default")
+  serviceId  String
+  templateId String
+  publicKey  String
+  updatedAt  DateTime @updatedAt
+}
