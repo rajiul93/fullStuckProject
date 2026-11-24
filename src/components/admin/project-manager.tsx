@@ -1,5 +1,4 @@
 'use client';
-/* eslint-disable @next/next/no-img-element */
 import {
   ChangeEvent,
   FormEvent,
@@ -12,6 +11,7 @@ import { toast } from 'sonner';
 import type { Project } from '@/type/front/project-data-type';
 import { projectSchema } from '@/lib/project-validation';
 import { adminApi } from './api';
+import AdminThumb from './admin-thumb';
 import { SectionCards } from '@/components/section-cards';
 import { DataTable } from '@/components/data-table';
 import { Plus } from 'lucide-react';
@@ -458,7 +458,7 @@ export default function ProjectManager() {
                     key={image.id}
                     className="overflow-hidden rounded-lg border border-border"
                   >
-                    <img
+                    <AdminThumb
                       src={image.url}
                       alt={image.name}
                       className="h-32 w-full bg-slate-800 object-cover"
@@ -532,7 +532,7 @@ export default function ProjectManager() {
                             update('images', [...draft.images, image])
                           }
                         >
-                          <img
+                          <AdminThumb
                             className="h-24 w-full object-cover"
                             src={image.url}
                             alt=""
@@ -610,7 +610,7 @@ export default function ProjectManager() {
                     key={image.id}
                     className="overflow-hidden rounded-lg border border-border bg-card"
                   >
-                    <img
+                    <AdminThumb
                       src={image.url}
                       alt={image.name}
                       className="h-28 w-full object-cover"
