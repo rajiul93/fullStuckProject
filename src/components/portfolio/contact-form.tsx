@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import emailjs from '@emailjs/browser';
 import {
   ArrowRight,
   CheckCircle2,
@@ -10,7 +9,12 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 
-type Values = { name: string; email: string; message: string };
+type Values = {
+  name: string;
+  email: string;
+  message: string;
+  website?: string;
+};
 type Status = 'idle' | 'success' | 'error';
 export default function PortfolioContactForm() {
   const [status, setStatus] = useState<Status>('idle');
@@ -27,31 +31,24 @@ export default function PortfolioContactForm() {
   async function submit(values: Values) {
     setStatus('idle');
     setFeedback('');
-    // Keys are managed from Admin → Settings (falls back to NEXT_PUBLIC_EMAILJS_* env vars).
-    const config = await fetch('/api/contact-config', { cache: 'no-store' })
-      .then((response) => (response.ok ? response.json() : null))
-      .catch(() => null);
-    if (!config?.serviceId || !config?.templateId || !config?.publicKey) {
-      setStatus('error');
-      setFeedback(
-        'The contact form is currently unavailable. Please email hello@rajiulrayhan.com directly.',
-      );
-      return;
-    }
     try {
-      await emailjs.send(
-        config.serviceId,
-        config.templateId,
-        { name: values.name, email: values.email, message: values.message },
-        config.publicKey,
-      );
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(values),
+      });
+      if (!response.ok) {
+        const { error } = await response.json().catch(() => ({}));
+        throw new Error(error);
+      }
       setStatus('success');
       setFeedback('Your message has been sent. Thanks for getting in touch.');
       reset();
-    } catch {
+    } catch (error) {
       setStatus('error');
       setFeedback(
-        'Your message could not be sent. Please try again or email me directly.',
+        (error as Error).message ||
+          'Your message could not be sent. Please try again or email me directly.',
       );
     }
   }
@@ -132,6 +129,14 @@ export default function PortfolioContactForm() {
           </p>
         )}
       </div>
+      <input
+        type="text"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        style={{ position: 'absolute', left: '-10000px', opacity: 0 }}
+        {...register('website')}
+      />
       <button
         type="submit"
         className="portfolio-button button-primary"

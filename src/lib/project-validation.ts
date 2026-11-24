@@ -80,16 +80,26 @@ export const storageSchema = z.object({
   secretAccessKey: z.string().trim().max(256).optional().default(''),
 });
 
-const emailJsId = (label: string) =>
-  z
+export const contactSettingsSchema = z.object({
+  host: z
     .string()
     .trim()
-    .min(3, `${label} is required.`)
-    .max(100)
-    .regex(/^[\w-]+$/, `${label} can only contain letters, numbers, _ and -.`);
+    .min(3, 'SMTP host is required.')
+    .max(253)
+    .regex(/^[a-z0-9.-]+$/i, 'Enter a host name like smtp.hostinger.com.'),
+  port: z.coerce.number().int().min(1).max(65535),
+  secure: z.boolean(),
+  username: z.string().trim().min(3, 'SMTP username is required.').max(254),
+  // Blank keeps the saved password.
+  password: z.string().max(256).optional().default(''),
+  fromName: z.string().trim().min(1, 'Sender name is required.').max(80),
+  toEmail: z.string().trim().email('Enter a valid email address.').max(254),
+});
 
-export const contactSettingsSchema = z.object({
-  serviceId: emailJsId('Service ID'),
-  templateId: emailJsId('Template ID'),
-  publicKey: emailJsId('Public key'),
+export const contactMessageSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(254),
+  message: z.string().trim().min(10).max(5000),
+  // Honeypot: real visitors never fill this hidden field.
+  website: z.string().max(0).optional(),
 });

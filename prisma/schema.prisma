@@ -88,10 +88,16 @@ model LoginAttempt {
 
 // Single row (id = "default") holding the EmailJS keys used by the public contact form.
 // All three values are browser-public by EmailJS design, so they are stored as plain text.
+/// SMTP account used by the website contact form (e.g. Hostinger mail).
 model ContactSettings {
-  id         String   @id @default("default")
-  serviceId  String
-  templateId String
-  publicKey  String
-  updatedAt  DateTime @updatedAt
+  id        String   @id @default("default")
+  host      String
+  port      Int
+  secure    Boolean
+  username  String
+  /// AES-256-GCM encrypted with SETTINGS_ENCRYPTION_KEY.
+  password  String
+  fromName  String
+  toEmail   String
+  updatedAt DateTime @updatedAt
 }
