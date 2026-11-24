@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   ArrowUpRight,
   FolderKanban,
+  Mail,
   Settings2,
   ShieldCheck,
 } from 'lucide-react';
@@ -55,6 +56,7 @@ export function AppSidebar({
           <SidebarMenu>
             {[
               { href: '/admin', label: 'Projects', Icon: FolderKanban },
+              { href: '/admin/contact', label: 'Contact email', Icon: Mail },
               { href: '/admin/settings', label: 'Settings', Icon: Settings2 },
             ].map(({ href, label, Icon }) => (
               <SidebarMenuItem key={href}>
@@ -76,7 +78,7 @@ export function AppSidebar({
           <div className="admin-sidebar-note">
             <ShieldCheck size={18} />
             <strong>Private workspace</strong>
-            <p>Projects, images and cloud storage. All in one place.</p>
+            <p>Projects, images, contact email and cloud storage. All in one place.</p>
           </div>
           <SidebarMenu>
             <SidebarMenuItem>
