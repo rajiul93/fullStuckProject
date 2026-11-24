@@ -4,6 +4,7 @@ import { PortfolioMotion } from './motion';
 import { Brand } from './brand';
 import { ArrowUp } from 'lucide-react';
 import InteractiveGridBackground from './interactive-grid-background';
+import { WhatsAppButton } from './whatsapp-button';
 
 export function PortfolioShell({ children }: { children: ReactNode }) {
   return (
@@ -27,6 +28,7 @@ export function PortfolioShell({ children }: { children: ReactNode }) {
           </div>
         </footer>
       </PortfolioMotion>
+      <WhatsAppButton />
     </div>
   );
 }
