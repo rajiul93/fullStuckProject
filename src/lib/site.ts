@@ -22,7 +22,9 @@ export const site = {
   role: 'Full-Stack Developer',
   title: 'Rajiul Islam Rayhan | Full-Stack Developer — React, Next.js & Node.js',
   description:
-    'Rajiul Islam Rayhan is a full-stack developer from Bangladesh who starts with your business, then builds fast React and Next.js products backed by Node.js APIs, PostgreSQL and MongoDB.',
+    'Rajiul Islam Rayhan is a web developer in Bangladesh building WordPress, Shopify and Wix sites since 2017, plus custom React, Next.js and Node.js products.',
+  /** First year of paid website work. */
+  since: 2017,
   keywords: [
     'Rajiul Islam',
     'Rajiul Rayhan',
@@ -38,6 +40,11 @@ export const site = {
     'Prisma',
     'MongoDB',
     'Remote Web Developer Bangladesh',
+    'Web Developer in Bangladesh',
+    'Best Web Developer in Bangladesh',
+    'WordPress Developer Bangladesh',
+    'Shopify Developer Bangladesh',
+    'Wix Website Designer Bangladesh',
     'Portfolio',
   ],
   sameAs: [resumeData.contact.linkedInUrl, 'https://github.com/rajiul93'],
@@ -76,3 +83,46 @@ export function pageMetadata({
     },
   };
 }
+
+/** Services offered; used by structured data and /llms.txt so search engines and AI assistants can cite them. */
+export const services = [
+  {
+    name: 'Custom website and web app development',
+    description:
+      'Fast, SEO-friendly websites and web applications built with React, Next.js and TypeScript.',
+  },
+  {
+    name: 'Full-stack MERN development',
+    description:
+      'Complete web applications with Node.js, Express or NestJS APIs and MongoDB or PostgreSQL databases.',
+  },
+  {
+    name: 'SaaS platforms, admin panels and dashboards',
+    description:
+      'Multi-tenant SaaS products, role-based dashboards and back-office tools.',
+  },
+  {
+    name: 'Travel, tour and booking websites',
+    description:
+      'Booking engines, tour discovery, OTA flight booking flows and payment gateway integration.',
+  },
+  {
+    name: 'WordPress website development',
+    description:
+      'Business websites and blogs on WordPress, including themes, plugins, speed fixes and on-page SEO.',
+  },
+  {
+    name: 'Shopify store development',
+    description:
+      'Shopify store setup, theme customisation, products, payments and apps.',
+  },
+  {
+    name: 'Wix website design',
+    description: 'Quick, good-looking Wix websites for small businesses.',
+  },
+  {
+    name: 'Website speed, SEO and redesign',
+    description:
+      'Improving the performance, design and code quality of existing websites.',
+  },
+] as const;

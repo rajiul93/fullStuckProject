@@ -7,7 +7,7 @@ import {
   projectOrder,
 } from '@/lib/server/projects';
 import { resumeData } from './resume/resume-data';
-import { site, siteUrl } from '@/lib/site';
+import { services, site, siteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: { absolute: site.title },
@@ -52,7 +52,25 @@ function structuredData() {
           'Prisma',
           'REST APIs',
           'Full-stack development',
+          'WordPress',
+          'Shopify',
+          'Wix',
+          'Search engine optimization',
+          'Web development',
         ],
+        makesOffer: services.map((service) => ({
+          '@type': 'Offer',
+          itemOffered: {
+            '@type': 'Service',
+            name: service.name,
+            description: service.description,
+            provider: { '@id': `${url}/#person` },
+            areaServed: [
+              { '@type': 'Country', name: 'Bangladesh' },
+              'Worldwide',
+            ],
+          },
+        })),
         sameAs: site.sameAs,
       },
       {
