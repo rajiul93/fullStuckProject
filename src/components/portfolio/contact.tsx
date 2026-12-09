@@ -1,8 +1,10 @@
 import { Github, Globe2, Linkedin, Mail, Phone } from 'lucide-react';
+import { FaWhatsapp } from 'react-icons/fa';
 import { resumeData } from '@/app/(common)/resume/resume-data';
 import PortfolioContactForm from './contact-form';
 import { Reveal } from './motion';
 import { Eyebrow } from './section-heading';
+import { whatsappUrl } from './whatsapp-button';
 
 const contacts = [
   {
@@ -28,6 +30,12 @@ const contacts = [
     text: resumeData.contact.phone,
     detail: 'Prefer a conversation?',
     href: 'tel:+8801986570093',
+  },
+  {
+    Icon: FaWhatsapp,
+    text: `WhatsApp: ${resumeData.contact.phone}`,
+    detail: 'Message me on WhatsApp.',
+    href: whatsappUrl,
   },
 ];
 export default function PortfolioContact() {
