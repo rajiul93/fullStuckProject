@@ -8,7 +8,7 @@ import { site, siteUrl } from '@/lib/site';
 const path = '/best-web-developer-in-bangladesh';
 const title = 'Best Web Developer in Bangladesh — Rajiul Islam Rayhan';
 const description =
-  'Looking for the best web developer in Bangladesh? Rajiul Islam Rayhan builds fast, SEO-friendly React, Next.js and MERN stack websites and web apps.';
+  'Best web developer in Bangladesh since 2017: Rajiul Islam Rayhan builds WordPress, Shopify, Wix, React, Next.js and MERN stack websites.';
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -23,6 +23,9 @@ export const metadata: Metadata = {
     'mern stack developer bangladesh',
     'website development in bangladesh',
     'web developer in khulna',
+    'wordpress developer bangladesh',
+    'shopify developer bangladesh',
+    'wix website designer bangladesh',
     'Rajiul Islam Rayhan',
   ],
   alternates: { canonical: path },
@@ -42,6 +45,10 @@ const faqs = [
   {
     q: 'What kind of websites and web apps do you build?',
     a: 'Business and portfolio websites, multi-language sites, SEO-friendly marketing pages, booking engines, admin dashboards, multi-tenant SaaS platforms and e-learning tools — from the first wireframe to deployment.',
+  },
+  {
+    q: 'Do you build WordPress, Shopify and Wix websites?',
+    a: 'Yes. Rajiul has been building WordPress, Shopify and Wix websites since 2017 — business sites, blogs and online stores — including theme customisation, plugins and apps, speed fixes and on-page SEO. When a project outgrows a website builder, he can move it to a custom React or Next.js application.',
   },
   {
     q: 'How do we start?',
@@ -111,8 +118,9 @@ export default function BestWebDeveloperPage() {
               If you are searching for the best web developer in Bangladesh, you
               probably want more than someone who can write code. You want a
               partner who understands your business, builds a fast and reliable
-              product, and stays easy to work with long after launch. That is
-              exactly how I work.
+              product, and stays easy to work with long after launch. I have
+              been building websites since 2017, and that is exactly how I
+              work.
             </p>
             <div className="seo-actions">
               <Link href="/contact" className="portfolio-button button-primary">
@@ -135,7 +143,14 @@ export default function BestWebDeveloperPage() {
               cleanly with the APIs behind them.
             </p>
             <p>
-              Before moving into software, I studied Electrical and Electronic
+              My journey started in 2017 with WordPress, Shopify and Wix. I built
+              business websites, blogs and online stores for clients, and I
+              still offer those services today. That experience taught me what
+              small businesses really need from a website before I moved on to
+              custom web applications.
+            </p>
+            <p>
+              Alongside client work, I studied Electrical and Electronic
               Engineering at World University of Bangladesh. That engineering
               background still shapes how I work: break a problem into parts,
               test each part, and build systems that keep running when real
@@ -241,6 +256,9 @@ export default function BestWebDeveloperPage() {
             </p>
             <ul>
               <li>Custom website development with React and Next.js</li>
+              <li>WordPress website development, themes and plugins</li>
+              <li>Shopify store setup, theme customisation and apps</li>
+              <li>Wix website design for small businesses</li>
               <li>Full-stack web applications on the MERN stack</li>
               <li>SaaS platforms, admin panels and dashboards</li>
               <li>Travel, tour and booking website development</li>
@@ -248,6 +266,20 @@ export default function BestWebDeveloperPage() {
               <li>API integration, payment gateways and third-party services</li>
               <li>Improving the speed, design and code quality of an existing site</li>
             </ul>
+          </section>
+
+          <section>
+            <h2>WordPress, Shopify and Wix developer in Bangladesh</h2>
+            <p>
+              Not every business needs a custom application. If you want a
+              site you can update yourself, I build on the platform that fits
+              best: WordPress for content-rich business websites and blogs,
+              Shopify for e-commerce stores, and Wix for quick, good-looking
+              small business sites. I have delivered these since 2017 — setup,
+              theme customisation, product and payment configuration, speed
+              optimisation and on-page SEO — so you get a website that is easy
+              to manage and ready to rank.
+            </p>
           </section>
 
           <section>
