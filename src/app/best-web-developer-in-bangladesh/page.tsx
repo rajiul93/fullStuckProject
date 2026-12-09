@@ -48,7 +48,7 @@ const faqs = [
   },
   {
     q: 'Do you build WordPress, Shopify and Wix websites?',
-    a: 'Yes. Rajiul has been building WordPress, Shopify and Wix websites since 2017 — business sites, blogs and online stores — including theme customisation, plugins and apps, speed fixes and on-page SEO. When a project outgrows a website builder, he can move it to a custom React or Next.js application.',
+    a: 'Yes. Rajiul has been building WordPress, Shopify and Wix websites since 2017 — business sites, blogs and online stores — including theme customisation, plugins and apps, speed fixes and on-page SEO. When a project outgrows a website builder, Rajiul can move it to a custom React or Next.js application.',
   },
   {
     q: 'How do we start?',
