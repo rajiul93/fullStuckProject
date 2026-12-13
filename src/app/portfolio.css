@@ -2219,6 +2219,28 @@ html:has(.portfolio) {
 .seo-article li::marker {
   color: var(--p-lime);
 }
+.seo-article :not(pre) > code {
+  border-radius: 5px;
+  background: #121c21;
+  padding: 1px 6px;
+  color: var(--p-lime);
+  font-size: 0.9em;
+}
+.seo-article pre {
+  margin-top: 16px;
+  overflow-x: auto;
+  border: 1px solid var(--p-line);
+  border-radius: 9px;
+  background: #0c1418;
+  padding: 16px 18px;
+  color: #d6e2e7;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.seo-article p + pre,
+.seo-article pre + p {
+  margin-top: 16px;
+}
 .seo-faq {
   display: grid;
   gap: 12px;

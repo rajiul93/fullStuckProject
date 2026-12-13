@@ -19,6 +19,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
     },
     {
+      url: `${base}/blogs/razorpay-magic-checkout-integration`,
+      lastModified: new Date('2026-12-13'),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
       url: `${base}/contact`,
       lastModified: now,
       changeFrequency: 'yearly',
