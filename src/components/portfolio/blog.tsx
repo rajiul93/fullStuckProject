@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { blogPosts } from './blog-data';
 import { ArticleCard } from './article-card';
@@ -20,9 +21,9 @@ export default function PortfolioBlog() {
             <span className="lime">for the web.</span>
           </h2>
         </div>
-        <a href="/blogs" className="portfolio-text-link">
+        <Link href="/blogs" className="portfolio-text-link">
           View all articles <ArrowRight size={15} />
-        </a>
+        </Link>
       </Reveal>
       <Reveal group className="articles-grid">
         {blogPosts.map((post) => (

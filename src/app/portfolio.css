@@ -2268,3 +2268,31 @@ html:has(.portfolio) {
   color: #90a1ac;
   font-size: 12px;
 }
+
+/* Blog article pages: /blogs/[slug] */
+.article-title-link {
+  color: inherit;
+}
+.article-title-link:hover,
+.article-title-link:focus-visible {
+  color: var(--p-lime);
+}
+.blog-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 26px;
+}
+.blog-byline {
+  margin-top: 14px;
+  color: var(--p-muted);
+  font-size: 14px;
+}
+.blog-byline a {
+  color: var(--p-lime);
+}
+.seo-article ul + p,
+.seo-article ol + p,
+.seo-article pre + p {
+  margin-top: 16px;
+}
