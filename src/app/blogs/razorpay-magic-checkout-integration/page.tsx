@@ -262,7 +262,9 @@ export default function RazorpayMagicCheckoutPost() {
             <p>
               Keep these endpoints fast and fully server-side. They must be
               publicly reachable, so treat every request as untrusted and look
-              up prices and stock from your own database.
+              up prices and stock from your own database. Test each endpoint
+              with Razorpay&apos;s test mode before going live, because a slow or
+              failing response blocks the buyer at checkout.
             </p>
           </section>
 
