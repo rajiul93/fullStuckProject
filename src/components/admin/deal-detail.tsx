@@ -161,7 +161,7 @@ function ProposalSection({ deal }: { deal: Deal }) {
           <label className="block space-y-1.5 lg:col-span-2">
             <span className="text-sm font-medium">দাম</span>
             <div className="flex gap-2">
-              <select value={proposal.currency} onChange={(e) => set('currency', e.target.value as Currency)} className={`${fieldClass} w-24`}>
+              <select value={proposal.currency} onChange={(e) => set('currency', e.target.value as Currency)} className={`${fieldClass} !w-24`}>
                 {CURRENCIES.map((currency) => (
                   <option key={currency}>{currency}</option>
                 ))}
@@ -294,7 +294,7 @@ export default function DealDetail({ id }: { id: string }) {
                 if (status === 'cancelled') setCancelReason('');
                 else void changeStatus(status);
               }}
-              className={`${fieldClass} w-auto`}
+              className={`${fieldClass} !w-auto`}
             >
               {DEAL_STATUSES.map((status) => (
                 <option key={status} value={status}>

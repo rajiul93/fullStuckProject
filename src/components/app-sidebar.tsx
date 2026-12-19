@@ -8,6 +8,7 @@ import {
   FolderKanban,
   Mail,
   Settings2,
+  WalletCards,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -59,6 +60,7 @@ export function AppSidebar({
               { href: '/admin', label: 'Projects', Icon: FolderKanban },
               { href: '/admin/clients', label: 'Clients', Icon: BriefcaseBusiness },
               { href: '/admin/contact', label: 'Contact mail', Icon: Mail },
+              { href: '/admin/money', label: 'হিসাব', Icon: WalletCards },
               { href: '/admin/settings', label: 'Settings', Icon: Settings2 },
             ].map(({ href, label, Icon }) => (
               <SidebarMenuItem key={href}>

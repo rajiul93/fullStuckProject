@@ -16,7 +16,7 @@ export function SiteHeader() {
         </span>
         <span className="hidden text-muted-foreground sm:inline">/</span>
         <span className="text-sm font-medium">
-          {pathname === '/admin/settings' ? 'Settings' : pathname === '/admin/contact' ? 'Contact mail' : pathname.startsWith('/admin/clients') ? 'Clients' : 'Projects'}
+          {pathname === '/admin/settings' ? 'Settings' : pathname === '/admin/contact' ? 'Contact mail' : pathname.startsWith('/admin/clients') ? 'Clients' : pathname === '/admin/money' ? 'হিসাব' : 'Projects'}
         </span>
       </div>
       <div className="flex items-center gap-5">
