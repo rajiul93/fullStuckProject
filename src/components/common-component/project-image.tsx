@@ -8,7 +8,8 @@ import { useState } from 'react';
 function canOptimize(src: string) {
   if (!/^https?:\/\//.test(src)) return true;
   try {
-    return new URL(src).hostname.endsWith('.r2.dev');
+    const { hostname } = new URL(src);
+    return hostname === 'images.rajiulrayhan.com' || hostname.endsWith('.r2.dev');
   } catch {
     return false;
   }
