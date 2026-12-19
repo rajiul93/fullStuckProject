@@ -276,3 +276,69 @@
     width: 130px;
   }
 }
+
+/* Proposal editor (Quill snow + quill-table-better) on the dark admin theme. */
+.admin-shell .proposal-editor .ql-toolbar.ql-snow,
+.admin-shell .proposal-editor .ql-container.ql-snow {
+  border-color: hsl(var(--border));
+}
+.admin-shell .proposal-editor .ql-toolbar.ql-snow {
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: hsl(var(--muted));
+  /* Long proposals: the formatting menu stays at the top of the screen while scrolling. */
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 6px 12px -10px rgb(0 0 0 / 0.8);
+}
+.admin-shell .proposal-editor .ql-container.ql-snow {
+  border-radius: 0 0 0.5rem 0.5rem;
+  background: hsl(var(--background));
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+.admin-shell .proposal-editor .ql-editor {
+  min-height: 22rem;
+  color: hsl(var(--foreground));
+}
+.admin-shell .proposal-editor .ql-editor.ql-blank::before {
+  color: hsl(var(--muted-foreground));
+}
+.admin-shell .proposal-editor .ql-snow .ql-stroke {
+  stroke: hsl(var(--foreground));
+}
+.admin-shell .proposal-editor .ql-snow .ql-fill {
+  fill: hsl(var(--foreground));
+}
+.admin-shell .proposal-editor .ql-snow .ql-picker,
+.admin-shell .proposal-editor .ql-snow .ql-picker-label {
+  color: hsl(var(--foreground));
+}
+.admin-shell .proposal-editor .ql-snow .ql-picker-options,
+.admin-shell .proposal-editor .ql-snow .ql-tooltip {
+  background: hsl(var(--card));
+  border-color: hsl(var(--border));
+  color: hsl(var(--foreground));
+}
+.admin-shell .proposal-editor .ql-snow .ql-tooltip input[type='text'] {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--input));
+}
+.admin-shell .proposal-editor .ql-snow button:hover .ql-stroke,
+.admin-shell .proposal-editor .ql-snow button.ql-active .ql-stroke {
+  stroke: hsl(var(--primary));
+}
+.admin-shell .proposal-editor .ql-editor table td {
+  border-color: hsl(var(--border));
+}
+.admin-shell .proposal-editor .ql-editor img {
+  max-width: 100%;
+  height: auto;
+}
+/* The table module's menus and pickers are light; keep their text readable. */
+.admin-shell .proposal-editor .ql-table-menus-container,
+.admin-shell .proposal-editor .ql-table-properties-form,
+.admin-shell .proposal-editor .ql-table-select-container {
+  color: #111;
+}

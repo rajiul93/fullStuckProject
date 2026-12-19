@@ -1,0 +1,161 @@
+import 'server-only';
+import type { Prisma } from '@prisma/client';
+import { db } from './db';
+import { HttpError } from './http';
+import { uploadImage } from './storage';
+import {
+  dealSchema,
+  noteSchema,
+  OPEN_STATUSES,
+  proposalSchema,
+  STATUS_INFO,
+  statusSchema,
+  WON_STATUSES,
+  type Currency,
+} from '../deals';
+
+/** Clients: leads, projects, their timeline and proposal. Admin-only callers (the API routes). */
+
+const proposalSelect = {
+  price: true,
+  currency: true,
+  advancePercent: true,
+  deadline: true,
+  status: true,
+} satisfies Prisma.ProposalSelect;
+
+// Prisma's Decimal and Date don't survive JSON as numbers/plain dates: flatten them here.
+type ProposalRow = { price: Prisma.Decimal | null; deadline: Date | null };
+const plainProposal = <T extends ProposalRow>(proposal: T) => ({
+  ...proposal,
+  price: proposal.price === null ? null : Number(proposal.price),
+  deadline: proposal.deadline ? proposal.deadline.toISOString().slice(0, 10) : null,
+});
+
+async function dealOr404(id: string) {
+  const deal = await db.deal.findUnique({ where: { id }, select: { id: true, status: true } });
+  if (!deal) throw new HttpError(404, 'এই কাজটা পাওয়া যায়নি।');
+  return deal;
+}
+
+/** The board: every deal with its proposal's price and deadline, newest step change first. */
+export async function listDeals() {
+  const deals = await db.deal.findMany({
+    orderBy: { statusChangedAt: 'desc' },
+    select: {
+      id: true,
+      title: true,
+      clientName: true,
+      company: true,
+      source: true,
+      budget: true,
+      status: true,
+      statusChangedAt: true,
+      proposal: { select: proposalSelect },
+      _count: { select: { notes: true } },
+    },
+  });
+  const rows = deals.map((deal) => ({ ...deal, proposal: deal.proposal ? plainProposal(deal.proposal) : null }));
+
+  // Summary: open leads, active work, won value per currency, deadlines in the next 7 days.
+  const today = new Date().toISOString().slice(0, 10);
+  const inAWeek = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+  const won: Record<Currency, number> = { BDT: 0, USD: 0 };
+  for (const deal of rows)
+    if (WON_STATUSES.includes(deal.status) && deal.proposal?.price) won[deal.proposal.currency] += deal.proposal.price;
+  return {
+    deals: rows,
+    summary: {
+      open: rows.filter((deal) => OPEN_STATUSES.includes(deal.status)).length,
+      active: rows.filter((deal) => deal.status === 'confirmed' || deal.status === 'in_progress').length,
+      won,
+      dueSoon: rows
+        .filter(
+          (deal) =>
+            (deal.status === 'confirmed' || deal.status === 'in_progress') &&
+            deal.proposal?.deadline &&
+            deal.proposal.deadline <= inAWeek,
+        )
+        .map((deal) => ({ id: deal.id, title: deal.title, deadline: deal.proposal!.deadline!, overdue: deal.proposal!.deadline! < today }))
+        .sort((a, b) => a.deadline.localeCompare(b.deadline)),
+    },
+  };
+}
+
+/** One deal with its whole timeline and proposal. */
+export async function getDeal(id: string) {
+  const deal = await db.deal.findUnique({
+    where: { id },
+    include: { notes: { orderBy: { createdAt: 'desc' } }, proposal: true },
+  });
+  if (!deal) throw new HttpError(404, 'এই কাজটা পাওয়া যায়নি।');
+  return { ...deal, proposal: deal.proposal ? plainProposal(deal.proposal) : null };
+}
+
+export async function createDeal(body: unknown) {
+  const data = dealSchema.parse(body);
+  return db.deal.create({
+    data: { ...data, notes: { create: { text: 'Lead যোগ করা হলো।' } } },
+    select: { id: true },
+  });
+}
+
+export async function updateDeal(id: string, body: unknown) {
+  await dealOr404(id);
+  const data = dealSchema.parse(body);
+  await db.deal.update({ where: { id }, data });
+}
+
+/** Moves a deal to another step and writes the change in its timeline. */
+export async function setDealStatus(id: string, body: unknown) {
+  const current = await dealOr404(id);
+  const { status, cancelReason } = statusSchema.parse(body);
+  if (status === current.status) return;
+  const line = `ধাপ বদলালো: ${STATUS_INFO[current.status].label} → ${STATUS_INFO[status].label}${status === 'cancelled' && cancelReason ? ` (কারণ: ${cancelReason})` : ''}`;
+  await db.deal.update({
+    where: { id },
+    data: {
+      status,
+      cancelReason: status === 'cancelled' ? cancelReason : null,
+      statusChangedAt: new Date(),
+      notes: { create: { text: line } },
+    },
+  });
+}
+
+/** Deletes the deal, its timeline and proposal. Its images become unused uploads (deletable there). */
+export async function deleteDeal(id: string) {
+  await dealOr404(id);
+  await db.deal.delete({ where: { id } });
+}
+
+export async function addNote(dealId: string, body: unknown) {
+  await dealOr404(dealId);
+  const { text } = noteSchema.parse(body);
+  return db.dealNote.create({ data: { dealId, text } });
+}
+
+export async function deleteNote(dealId: string, noteId: string) {
+  const { count } = await db.dealNote.deleteMany({ where: { id: noteId, dealId } });
+  if (!count) throw new HttpError(404, 'নোটটা পাওয়া যায়নি।');
+}
+
+export async function saveProposal(dealId: string, body: unknown) {
+  await dealOr404(dealId);
+  const { deadline, ...data } = proposalSchema.parse(body);
+  const row = { ...data, deadline: deadline ? new Date(`${deadline}T00:00:00Z`) : null };
+  const saved = await db.proposal.upsert({
+    where: { dealId },
+    create: { dealId, ...row },
+    update: row,
+  });
+  return plainProposal(saved);
+}
+
+/** An image for the proposal: uploaded to R2 like project images, then tied to this deal. */
+export async function uploadDealImage(dealId: string, file: FormDataEntryValue | null) {
+  await dealOr404(dealId);
+  const image = await uploadImage(file);
+  await db.media.update({ where: { id: image.id }, data: { dealId } });
+  return image;
+}

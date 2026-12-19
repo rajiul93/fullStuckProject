@@ -82,7 +82,9 @@ export async function saveProject(
     const images = await tx.media.findMany({ where: { id: { in: imageIds } } });
     if (
       images.length !== imageIds.length ||
-      images.some((image) => image.projectId && image.projectId !== id)
+      images.some(
+        (image) => (image.projectId && image.projectId !== id) || image.dealId,
+      )
     ) {
       throw new HttpError(
         400,

@@ -1,4 +1,6 @@
-import StorageSettings from '@/components/admin/storage-settings';
+import SettingsPanel from '@/components/admin/settings-panel';
+
+/** Settings: Email and Cloud storage, each set up in a dialog. */
 export default function SettingsPage() {
-  return <StorageSettings />;
+  return <SettingsPanel />;
 }

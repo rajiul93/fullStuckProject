@@ -14,7 +14,8 @@ export async function savedContactSettings() {
   return db.contactSettings.findUnique({ where: { id: 'default' } });
 }
 
-function transport(settings: ContactSettings) {
+/** SMTP for the saved mailbox; also used to send inbox replies (mailbox.ts). */
+export function transport(settings: ContactSettings) {
   return nodemailer.createTransport({
     host: settings.host,
     port: settings.port,

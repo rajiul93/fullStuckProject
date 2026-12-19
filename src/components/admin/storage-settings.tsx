@@ -18,7 +18,8 @@ const empty: Settings = {
   accessKeyId: '',
   secretAccessKey: '',
 };
-export default function StorageSettings() {
+/** `embedded`: inside the Settings dialog, which has its own title (no heading or card here). */
+export default function StorageSettings({ embedded = false, onSaved }: { embedded?: boolean; onSaved?: () => void } = {}) {
   const [settings, setSettings] = useState(empty);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -44,6 +45,7 @@ export default function StorageSettings() {
         hasCredentials: true,
       }));
       toast.success('R2 settings saved.');
+      onSaved?.();
     } catch (error) {
       toast.error((error as Error).message);
     } finally {
@@ -72,15 +74,15 @@ export default function StorageSettings() {
       </p>
     );
   return (
-    <div className="max-w-2xl">
-      <h1 className="text-3xl font-bold">Storage settings</h1>
-      <p className="mt-3 text-muted-foreground">
+    <div className={embedded ? '' : 'max-w-2xl'}>
+      {!embedded && <h2 className="text-2xl font-bold">Storage settings</h2>}
+      <p className={embedded ? 'text-sm text-muted-foreground' : 'mt-3 text-muted-foreground'}>
         Configure Cloudflare R2 for project images. Saved credentials are
         encrypted in your database.
       </p>
       <form
         onSubmit={save}
-        className="mt-8 space-y-6 rounded-xl border border-border bg-card p-6"
+        className={embedded ? 'mt-6 space-y-6' : 'mt-8 space-y-6 rounded-xl border border-border bg-card p-6'}
       >
         {(
           [
@@ -129,7 +131,11 @@ export default function StorageSettings() {
                     ? 'url'
                     : 'text'
               }
-              autoComplete="off"
+              // "new-password": Chrome ignores "off" on password fields and filled the admin
+              // password into the access key; saving that would replace the real R2 key.
+              autoComplete={['accessKeyId', 'secretAccessKey'].includes(key) ? 'new-password' : 'off'}
+              data-1p-ignore
+              data-lpignore="true"
               placeholder={placeholder}
               className="w-full rounded-lg border border-input bg-background p-3"
             />

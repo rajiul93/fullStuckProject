@@ -11,7 +11,8 @@ export async function GET() {
     return NextResponse.json(
       {
         images: await db.media.findMany({
-          where: { projectId: null },
+          // Proposal images (dealId) are in use too, even without a project.
+          where: { projectId: null, dealId: null },
           select: { id: true, url: true, name: true },
           orderBy: { createdAt: 'desc' },
         }),

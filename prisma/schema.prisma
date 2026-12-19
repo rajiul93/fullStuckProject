@@ -47,9 +47,13 @@ model Media {
   project         Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
   storageConfigId String?
   storageConfig   StorageConfig? @relation(fields: [storageConfigId], references: [id])
+  /// An image in a client proposal (not a project image, and never an "unused upload").
+  dealId          String?
+  deal            Deal?          @relation(fields: [dealId], references: [id], onDelete: SetNull)
   createdAt       DateTime       @default(now())
 
   @@index([projectId, sortOrder])
+  @@index([dealId])
 }
 
 // Each saved version retains the credentials needed to clean up its own uploads.
@@ -100,4 +104,82 @@ model ContactSettings {
   fromName  String
   toEmail   String
   updatedAt DateTime @updatedAt
+}
+
+// ---------- Clients: one freelancer's leads, projects and proposals ----------
+
+/// Lead → contacted → proposal sent → confirmed → in progress → delivered; cancelled from any step.
+enum DealStatus {
+  lead
+  contacted
+  proposal
+  confirmed
+  in_progress
+  delivered
+  cancelled
+}
+
+enum Currency {
+  BDT
+  USD
+}
+
+enum ProposalStatus {
+  draft
+  sent
+  accepted
+  declined
+}
+
+/// One piece of client work, from first contact to delivery. The client's details live on it
+/// (one person working alone: no separate client list).
+model Deal {
+  id              String     @id @default(cuid())
+  title           String
+  clientName      String
+  clientEmail     String?
+  clientPhone     String?
+  company         String?
+  /// Where the lead came from: Upwork, Fiverr, Facebook, Contact form, Referral, …
+  source          String?
+  /// Free text, e.g. "৳20k–30k" or "$500".
+  budget          String?
+  summary         String?
+  status          DealStatus @default(lead)
+  cancelReason    String?
+  sortOrder       Int        @default(0)
+  statusChangedAt DateTime   @default(now())
+  notes           DealNote[]
+  proposal        Proposal?
+  images          Media[]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@index([status, sortOrder])
+}
+
+/// A dated line in a deal's timeline ("called", "sent the proposal", "50% advance received").
+model DealNote {
+  id        String   @id @default(cuid())
+  dealId    String
+  deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([dealId, createdAt])
+}
+
+/// The deal's proposal: price, advance and deadline, and the body (requirements, scope,
+/// milestones) as Quill HTML with tables and images.
+model Proposal {
+  id             String         @id @default(cuid())
+  dealId         String         @unique
+  deal           Deal           @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  price          Decimal?       @db.Decimal(12, 2)
+  currency       Currency       @default(BDT)
+  advancePercent Int?
+  deadline       DateTime?      @db.Date
+  status         ProposalStatus @default(draft)
+  content        String         @default("")
+  updatedAt      DateTime       @updatedAt
 }

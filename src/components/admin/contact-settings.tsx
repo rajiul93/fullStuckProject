@@ -25,7 +25,8 @@ const empty: Settings = {
 };
 const inputClass = 'w-full rounded-lg border border-input bg-background p-3';
 
-export default function ContactSettings() {
+/** `embedded`: inside the Settings dialog, which has its own title (no heading or card here). */
+export default function ContactSettings({ embedded = false, onSaved }: { embedded?: boolean; onSaved?: () => void } = {}) {
   const [settings, setSettings] = useState(empty);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -55,6 +56,7 @@ export default function ContactSettings() {
         hasPassword: true,
       }));
       toast.success('SMTP login works. Contact settings saved.');
+      onSaved?.();
     } catch (error) {
       toast.error((error as Error).message);
     } finally {
@@ -63,11 +65,13 @@ export default function ContactSettings() {
   }
   if (loading) return <p role="status">Loading contact settings…</p>;
   return (
-    <div className="max-w-2xl">
-      <h1 className="text-3xl font-bold">Contact email (SMTP)</h1>
-      <p className="mt-3 text-muted-foreground">
-        Messages from the website contact form are sent from your own mailbox
-        over SMTP. Saving checks the login first. The password is stored
+    <div className={embedded ? '' : 'max-w-2xl'}>
+      {!embedded && <h2 className="text-2xl font-bold">Mail server settings</h2>}
+      <p className={embedded ? 'text-sm text-muted-foreground' : 'mt-3 text-muted-foreground'}>
+        Messages from the website contact form, and your replies from Contact
+        mail, are sent from your own mailbox over SMTP. Contact mail reads
+        the same mailbox over IMAP with this login ({settings.host.startsWith('smtp.') ? `imap.${settings.host.slice(5)}` : settings.host},
+        port 993). Saving checks the login first. The password is stored
         encrypted and never shown again.
       </p>
       {loadError && (
@@ -77,7 +81,7 @@ export default function ContactSettings() {
       )}
       <form
         onSubmit={save}
-        className="mt-8 space-y-6 rounded-xl border border-border bg-card p-6"
+        className={embedded ? 'mt-6 space-y-6' : 'mt-8 space-y-6 rounded-xl border border-border bg-card p-6'}
       >
         <div className="grid gap-6 sm:grid-cols-[1fr_8rem]">
           <label className="block space-y-2">

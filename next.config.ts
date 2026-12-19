@@ -5,8 +5,12 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: true,
   images: {
     formats: ['image/avif', 'image/webp'],
-    // Project uploads live on Cloudflare R2's public bucket domain; let next/image resize them.
-    remotePatterns: [{ protocol: 'https', hostname: '**.r2.dev' }],
+    // Uploads live on Cloudflare R2: images.rajiulrayhan.com (the bucket's custom domain, since
+    // 2026-12-19) and the older r2.dev development URL, still used by images saved before.
+    remotePatterns: [
+      { protocol: 'https', hostname: 'images.rajiulrayhan.com' },
+      { protocol: 'https', hostname: '**.r2.dev' },
+    ],
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
 };
