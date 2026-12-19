@@ -47,7 +47,11 @@ export const site = {
     'Wix Website Designer Bangladesh',
     'Portfolio',
   ],
-  sameAs: [resumeData.contact.linkedInUrl, 'https://github.com/rajiul93'],
+  sameAs: [
+    resumeData.contact.linkedInUrl,
+    'https://github.com/rajiul93',
+    'https://www.facebook.com/rajiul.dev',
+  ],
 };
 
 /**

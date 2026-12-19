@@ -141,7 +141,7 @@ const ContactFormCard = () => {
           asChild
         >
           <Link
-            href="https://www.facebook.com/mohammad.rajiulislam"
+            href="https://www.facebook.com/rajiul.dev"
             target="_blank"
             rel="noopener noreferrer"
           >

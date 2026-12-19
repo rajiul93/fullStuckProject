@@ -7,7 +7,7 @@ import { FaFacebookF, FaGithub, FaLinkedinIn } from 'react-icons/fa';
 const SOCIALS = [
   {
     label: 'Facebook',
-    href: 'https://www.facebook.com/mohammad.rajiulislam',
+    href: 'https://www.facebook.com/rajiul.dev',
     icon: <FaFacebookF />,
   },
   {
