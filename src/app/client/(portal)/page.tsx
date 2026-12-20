@@ -20,22 +20,28 @@ export default async function ClientHome() {
       {deals.length === 0 ? (
         <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">Nothing here yet. We will email you when your proposal is ready.</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {deals.map((deal) => (
             <li key={deal.id}>
               <Link
                 href={`/client/proposals/${deal.id}`}
-                className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 transition hover:border-primary/60"
+                className="group flex h-full flex-col justify-between gap-4 rounded-xl border border-border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/60"
               >
-                <div className="min-w-0">
-                  <p className="font-semibold break-words">{deal.title}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {CLIENT_STATUS_LABEL[deal.status]}
-                    {deal.proposal?.price != null && ` · ${money(deal.proposal.price, deal.proposal.currency)}`}
-                    {deal.proposal?.deadline && ` · Deadline ${new Date(`${deal.proposal.deadline}T00:00:00`).toLocaleDateString('en-GB', { dateStyle: 'medium' })}`}
+                <div className="space-y-2">
+                  <span className="inline-block rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary">{CLIENT_STATUS_LABEL[deal.status]}</span>
+                  <p className="line-clamp-2 font-semibold break-words">{deal.title}</p>
+                </div>
+                <div className="space-y-1 text-sm">
+                  <p className="text-lg font-semibold">{deal.proposal?.price != null ? money(deal.proposal.price, deal.proposal.currency) : '—'}</p>
+                  <p className="text-muted-foreground">
+                    {deal.proposal?.deadline
+                      ? `Deadline ${new Date(`${deal.proposal.deadline}T00:00:00`).toLocaleDateString('en-GB', { dateStyle: 'medium' })}`
+                      : 'No deadline yet'}
+                  </p>
+                  <p className="inline-flex items-center gap-1 pt-1 text-xs text-muted-foreground group-hover:text-foreground">
+                    Open <ChevronRight size={14} />
                   </p>
                 </div>
-                <ChevronRight size={18} className="shrink-0 text-muted-foreground" />
               </Link>
             </li>
           ))}
