@@ -14,7 +14,7 @@ export default async function ClientHome() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Hi {client.name}</h1>
+        <h1 className="text-3xl font-bold">Our work</h1>
         <p className="text-sm text-muted-foreground">Your proposals and projects with us.</p>
       </div>
       {deals.length === 0 ? (

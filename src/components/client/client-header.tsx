@@ -1,5 +1,6 @@
 'use client';
 import { FormEvent, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -40,8 +41,8 @@ export default function ClientHeader({ name, email }: { name: string; email: str
   return (
     <header className="border-b border-border bg-card/60">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
-        <Link href="/client" className="font-semibold">
-          {site.name} <span className="font-normal text-muted-foreground">· Client dashboard</span>
+        <Link href="/client" aria-label={`${site.name} — your dashboard`} className="block">
+          <Image src="/images/logo-rayhan-signature.png" alt="" width={785} height={200} className="h-9 w-auto" priority />
         </Link>
         <div className="flex items-center gap-3 text-sm">
           <span className="hidden text-muted-foreground sm:inline" title={email}>
