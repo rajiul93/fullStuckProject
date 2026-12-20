@@ -39,7 +39,7 @@ export default function ClientHeader() {
   }
 
   return (
-    <header className="border-b border-border bg-card/60">
+    <header className="border-b border-white/10 bg-black/20 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
         <Link href="/client" aria-label={`${site.name} — your dashboard`} className="block">
           <Image src="/images/logo-rayhan-signature.png" alt="" width={785} height={200} className="h-9 w-auto" priority />

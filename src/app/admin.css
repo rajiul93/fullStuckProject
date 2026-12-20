@@ -374,3 +374,20 @@
   mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
   pointer-events: none;
 }
+
+/* Client dashboard on the same glow: it stays put while the page scrolls, cards and panels turn
+   to frosted glass, and muted text gets lighter so it reads on green. */
+.client-dashboard {
+  background-attachment: fixed;
+  --muted-foreground: 150 12% 74%;
+}
+.client-dashboard::before {
+  position: fixed;
+}
+.client-dashboard .bg-card {
+  background-color: rgb(0 0 0 / 0.28);
+  backdrop-filter: blur(10px);
+}
+.client-dashboard .border-border {
+  border-color: rgb(255 255 255 / 0.12);
+}

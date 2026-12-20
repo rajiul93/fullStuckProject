@@ -115,16 +115,24 @@ export function inviteEmail(input: {
   };
 }
 
-/** To the owner: a client asked to edit, or sent their edit for review. */
-export function ownerNoticeEmail(input: { clientName: string; title: string; message: string; link: string; ownerName: string; siteUrl: string }) {
-  const { clientName, title, message, link, ownerName, siteUrl } = input;
+/** To the owner: a client sent an edit for review, or a review of the work. */
+export function ownerNoticeEmail(input: {
+  kind?: 'edit' | 'review';
+  clientName: string;
+  title: string;
+  message: string;
+  link: string;
+  ownerName: string;
+  siteUrl: string;
+}) {
+  const { kind = 'edit', clientName, title, message, link, ownerName, siteUrl } = input;
   const body = `
     <p style="margin:0 0 12px;font-size:18px;font-weight:700">${escapeHtml(clientName)}</p>
     <p style="margin:0 0 16px;color:${MUTED}">Proposal: <strong style="color:${INK}">${escapeHtml(title)}</strong></p>
     <div style="margin:0 0 20px;padding:14px 16px;background:#f4faf6;border-left:4px solid ${LIME};border-radius:8px;white-space:pre-wrap">${escapeHtml(message)}</div>
     ${button(link, 'Open in admin')}`;
   return {
-    subject: `Edit request: ${title}`,
+    subject: kind === 'review' ? `New review: ${title}` : `Edit request: ${title}`,
     html: layout({ preheader: `${clientName}: ${message}`.slice(0, 140), ownerName, siteUrl, body }),
     text: `${clientName} — ${title}\n\n${message}\n\nOpen in admin: ${link}`,
   };

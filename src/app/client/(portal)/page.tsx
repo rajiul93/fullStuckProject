@@ -4,6 +4,7 @@ import { currentClient } from '@/lib/server/client-auth';
 import { listClientDeals } from '@/lib/server/portal';
 import { money } from '@/lib/deals';
 import { CLIENT_STATUS_LABEL } from '@/lib/portal';
+import ReviewButton from '@/components/client/review-button';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,15 +23,13 @@ export default async function ClientHome() {
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {deals.map((deal) => (
-            <li key={deal.id}>
-              <Link
-                href={`/client/proposals/${deal.id}`}
-                className="group flex h-full flex-col justify-between gap-4 rounded-xl border border-border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/60"
-              >
-                <div className="space-y-2">
-                  <span className="inline-block rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary">{CLIENT_STATUS_LABEL[deal.status]}</span>
-                  <p className="line-clamp-2 font-semibold break-words">{deal.title}</p>
-                </div>
+            <li key={deal.id} className="flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-4 transition hover:border-primary/60">
+              <div className="flex items-start justify-between gap-2">
+                <span className="inline-block rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary">{CLIENT_STATUS_LABEL[deal.status]}</span>
+                <ReviewButton dealId={deal.id} title={deal.title} review={deal.review} />
+              </div>
+              <Link href={`/client/proposals/${deal.id}`} className="group flex flex-1 flex-col justify-between gap-4">
+                <p className="line-clamp-2 font-semibold break-words group-hover:underline">{deal.title}</p>
                 <div className="space-y-1 text-sm">
                   <p className="text-lg font-semibold">{deal.proposal?.price != null ? money(deal.proposal.price, deal.proposal.currency) : '—'}</p>
                   <p className="text-muted-foreground">

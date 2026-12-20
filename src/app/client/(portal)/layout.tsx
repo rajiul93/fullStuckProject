@@ -8,9 +8,12 @@ export default async function PortalLayout({ children }: { children: React.React
   const client = await currentClient();
   if (!client) redirect('/client/login');
   return (
-    <>
-      <ClientHeader />
-      <main className="mx-auto w-full max-w-5xl px-4 py-8 md:px-6">{children}</main>
-    </>
+    // The same green glow as the sign-in page, behind the whole dashboard.
+    <div className="client-welcome client-dashboard relative min-h-screen">
+      <div className="relative">
+        <ClientHeader />
+        <main className="mx-auto w-full max-w-6xl px-4 py-8 md:px-6">{children}</main>
+      </div>
+    </div>
   );
 }

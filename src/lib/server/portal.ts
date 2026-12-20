@@ -13,6 +13,7 @@ import {
   changePasswordSchema,
   clientProposalSchema,
   decideEditRequestSchema,
+  reviewSchema,
 } from '../portal';
 
 /**
@@ -114,11 +115,11 @@ export async function inviteClient(dealId: string, mode: 'stage' | 'resend'): Pr
 }
 
 /** Tells the owner a client asked to edit. Best effort: the request is saved either way. */
-async function notifyOwner(dealId: string, title: string, clientName: string, message: string) {
+async function notifyOwner(dealId: string, title: string, clientName: string, message: string, kind: 'edit' | 'review' = 'edit') {
   const settings = await savedContactSettings();
   if (!settings) return;
   const link = `${siteUrl()}/admin/clients/${dealId}`;
-  const mail = ownerNoticeEmail({ clientName: oneLine(clientName), title: oneLine(title), message, link, ownerName: site.name, siteUrl: siteUrl() });
+  const mail = ownerNoticeEmail({ kind, clientName: oneLine(clientName), title: oneLine(title), message, link, ownerName: site.name, siteUrl: siteUrl() });
   try {
     await transport(settings).sendMail({
       from: { name: site.name, address: settings.username },
@@ -148,6 +149,7 @@ export async function listClientDeals(accountId: string) {
       title: true,
       status: true,
       proposal: { select: { price: true, currency: true, deadline: true, updatedAt: true } },
+      review: { select: { rating: true, text: true, imageUrl: true } },
     },
   });
   return deals.map((deal) => ({
@@ -241,6 +243,33 @@ export async function uploadClientImage(accountId: string, dealId: string, file:
   const image = await uploadImage(file);
   await db.media.update({ where: { id: image.id }, data: { dealId } });
   return image;
+}
+
+/** An image for the client's review (their photo or a screenshot), uploaded like proposal images. */
+export async function uploadReviewImage(accountId: string, dealId: string, file: FormDataEntryValue | null) {
+  const deal = await db.deal.findFirst({ where: visibleDeal(accountId, dealId), select: { id: true } });
+  if (!deal) throw new HttpError(404, 'This proposal was not found.');
+  const image = await uploadImage(file);
+  await db.media.update({ where: { id: image.id }, data: { dealId } });
+  return image;
+}
+
+/** Saves (or updates) the client's review of this work and tells the owner. */
+export async function saveClientReview(accountId: string, dealId: string, body: unknown) {
+  const deal = await db.deal.findFirst({
+    where: visibleDeal(accountId, dealId),
+    select: { id: true, title: true, clientName: true, review: { select: { id: true } } },
+  });
+  if (!deal) throw new HttpError(404, 'This proposal was not found.');
+  const data = reviewSchema.parse(body);
+  // Only a picture uploaded for this deal, never any outside link.
+  if (data.imageUrl && !(await db.media.findFirst({ where: { url: data.imageUrl, dealId }, select: { id: true } })))
+    throw new HttpError(400, 'Please upload the picture again.');
+  await db.clientReview.upsert({ where: { dealId }, create: { dealId, ...data }, update: data });
+  await db.dealNote.create({
+    data: { dealId, text: `ক্লায়েন্ট review ${deal.review ? 'বদলালো' : 'দিলো'}: ${'★'.repeat(data.rating)}${'☆'.repeat(5 - data.rating)} ${data.text}` },
+  });
+  await notifyOwner(dealId, deal.title, deal.clientName, `${'★'.repeat(data.rating)}${'☆'.repeat(5 - data.rating)} (${data.rating}/5)\n\n${data.text}`, 'review');
 }
 
 export async function changeClientPassword(accountId: string, body: unknown) {

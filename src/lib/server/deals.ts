@@ -93,6 +93,7 @@ export async function getDeal(id: string) {
       proposal: true,
       clientAccount: { select: { email: true } },
       editRequests: { orderBy: { createdAt: 'desc' } },
+      review: true,
     },
   });
   if (!deal) throw new HttpError(404, 'এই কাজটা পাওয়া যায়নি।');

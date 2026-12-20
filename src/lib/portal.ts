@@ -74,3 +74,11 @@ export const clientProposalSchema = z.object({
     .transform((value) => value || null),
 });
 export type ClientProposalInput = z.input<typeof clientProposalSchema>;
+
+/** The client's review: 1–5 stars, their words, and optionally a picture they uploaded for it. */
+export const reviewSchema = z.object({
+  rating: z.number().int().min(1, 'Please choose a star rating.').max(5),
+  text: z.string().trim().min(1, 'Please write a few words.').max(2000),
+  imageUrl: z.url().max(2000).nullable(),
+});
+export type ReviewInput = z.input<typeof reviewSchema>;

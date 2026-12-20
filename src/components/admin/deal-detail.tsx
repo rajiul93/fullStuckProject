@@ -19,6 +19,7 @@ import {
 } from '@/lib/deals';
 import { CHANGE_COLORS, EDIT_REQUEST_LABEL } from '@/lib/portal';
 import { adminApi, inviteNotice } from './api';
+import AdminThumb from './admin-thumb';
 import { DealForm, fieldClass, type DealFields } from './deal-form';
 
 // Quill touches `document`, so it loads in the browser only.
@@ -64,6 +65,7 @@ type Deal = {
   clientAccount: { email: string } | null;
   portalInvitedAt: string | null;
   editRequests: EditRequest[];
+  review: { rating: number; text: string; imageUrl: string | null; updatedAt: string } | null;
 };
 
 const emptyProposal: Proposal = { price: null, currency: 'BDT', advancePercent: 50, deadline: null, status: 'draft', content: '' };
@@ -291,6 +293,24 @@ function PortalSection({
           <ExternalLink size={12} /> Client login পাতা
         </a>
       </div>
+      {deal.review && (
+        <div className="space-y-2 rounded-lg border border-amber-400/40 bg-amber-400/5 p-3">
+          <h3 className="flex items-center justify-between text-sm font-medium">
+            ক্লায়েন্টের review
+            <span className="text-base tracking-wider text-amber-400" aria-label={`${deal.review.rating} / 5`}>
+              {'★'.repeat(deal.review.rating)}
+              <span className="text-muted-foreground">{'★'.repeat(5 - deal.review.rating)}</span>
+            </span>
+          </h3>
+          <p className="whitespace-pre-wrap text-sm">{deal.review.text}</p>
+          {deal.review.imageUrl && (
+            <a href={deal.review.imageUrl} target="_blank" rel="noopener noreferrer" className="block w-fit">
+              <AdminThumb src={deal.review.imageUrl} alt="Review-এর ছবি" className="h-28 w-auto rounded-md border border-border object-cover" />
+            </a>
+          )}
+          <p className="text-xs text-muted-foreground">{dateTime(deal.review.updatedAt)}</p>
+        </div>
+      )}
       {deal.editRequests.length > 0 && (
         <div className="space-y-2 pt-1">
           <h3 className="text-sm font-medium">ক্লায়েন্টের এডিট</h3>
