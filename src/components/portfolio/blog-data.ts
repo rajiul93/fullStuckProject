@@ -30,6 +30,8 @@ export type BlogPost = {
   sections: BlogSection[];
   faqs: { q: string; a: string }[];
   cta: string;
+  /** Where the primary CTA button goes. Defaults to /contact. */
+  ctaHref?: string;
 };
 
 export const blogPosts: BlogPost[] = [
@@ -417,6 +419,160 @@ export const blogPosts: BlogPost[] = [
       },
     ],
     cta: 'Need your website to rank and to measure every lead or sale? Rajiul Rayhan can set up technical SEO and Google Tag Manager on your custom or WordPress site.',
+  },
+  {
+    id: 4,
+    slug: 'multi-tenant-saas-with-nextjs',
+    title: 'Multi-Tenant SaaS',
+    seoTitle: 'Multi-Tenant SaaS with Next.js: Complete Guide | Rajiul Rayhan',
+    description:
+      'How to build a multi-tenant SaaS with Next.js: tenant identification, data isolation, auth, roles, billing and security, explained by Rajiul Rayhan.',
+    category: 'SAAS',
+    image: '/images/blog/nextjs.png',
+    published: '2026-12-20',
+    keywords: [
+      'multi-tenant SaaS',
+      'multi-tenant SaaS with Next.js',
+      'Rajiul Rayhan',
+      'Rajiul Islam Rayhan',
+      'Next.js SaaS architecture',
+      'multi-tenant architecture Next.js',
+      'SaaS tenant isolation',
+      'Next.js multi-tenancy',
+    ],
+    lead: "I'm Rajiul Rayhan, a full-stack developer who builds web applications with Next.js for clients. A multi-tenant SaaS lets one codebase and one deployment serve many customers, called tenants, while each tenant sees only its own data. This guide covers the decisions I make first: how tenants are identified, how their data is isolated, and how the system stays secure and easy to scale.",
+    sections: [
+      {
+        heading: 'What a multi-tenant SaaS means',
+        blocks: [
+          {
+            type: 'p',
+            text: 'A **multi-tenant SaaS** is one application that serves many separate customers. Each customer is a **tenant**: a company, team or workspace with its own users, settings and data. The alternative, a separate deployment for every customer, is simple at first but becomes expensive and slow to maintain once you have dozens of customers.',
+          },
+          {
+            type: 'p',
+            text: 'With **Next.js** you can build the whole product in one project: marketing pages, the app dashboard, API routes and background jobs. The hard part is not the UI. It is making sure every request runs in the correct tenant context and that no tenant can ever read another tenant’s data.',
+          },
+        ],
+      },
+      {
+        heading: 'Identify the tenant on every request',
+        blocks: [
+          {
+            type: 'p',
+            text: 'The first decision is how a request says which tenant it belongs to. The three common options are:',
+          },
+          {
+            type: 'ul',
+            items: [
+              '**Subdomains**, such as `acme.yourapp.com`. Easy for users to understand and easy to route.',
+              '**Custom domains**, such as `app.acme.com`, which are useful for business customers who want their own brand. They need domain verification and SSL certificates.',
+              '**Path prefixes**, such as `yourapp.com/acme`. The simplest to set up, but it mixes tenant routing into every link.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'In the Next.js App Router, middleware is the natural place to read the host, find the tenant and rewrite the request. Keep the lookup cached, because it runs on every request.',
+          },
+          {
+            type: 'code',
+            code: "// middleware.ts\nimport { NextResponse, type NextRequest } from 'next/server';\n\nexport function middleware(req: NextRequest) {\n  const host = req.headers.get('host') ?? '';\n  const slug = host.split('.')[0];\n  if (!slug || slug === 'www') return NextResponse.next();\n\n  const url = req.nextUrl.clone();\n  url.pathname = '/_tenants/' + slug + url.pathname;\n  return NextResponse.rewrite(url);\n}",
+          },
+        ],
+      },
+      {
+        heading: 'Choose a data isolation strategy',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Tenant data can be isolated at three levels. Each one trades cost against isolation:',
+          },
+          {
+            type: 'ol',
+            items: [
+              '**Shared database and shared tables.** Every row has a `tenantId` column. This is the cheapest and easiest to operate, and it is the right choice for most early SaaS products.',
+              '**Shared database, one schema per tenant.** Stronger separation, with more migration work because every schema must be upgraded.',
+              '**One database per tenant.** The strongest isolation and easiest data export or deletion for a customer, but the highest cost and operational effort.',
+            ],
+          },
+          {
+            type: 'p',
+            text: 'For most products I start with the shared-table model and add a `tenantId` to every tenant-owned table. I move large or regulated customers to dedicated databases only when they need it.',
+          },
+        ],
+      },
+      {
+        heading: 'Enforce tenant isolation in code',
+        blocks: [
+          {
+            type: 'p',
+            text: 'The most common multi-tenant bug is a query that forgets the tenant filter. Prevent it by deriving the tenant from the authenticated session, never from the URL or the request body, and by putting that filter in one shared helper.',
+          },
+          {
+            type: 'code',
+            code: "// The tenant comes from the verified session, not from the client\nconst session = await getSession();\nif (!session) throw new Error('Unauthorized');\n\nconst projects = await db.project.findMany({\n  where: { tenantId: session.tenantId },\n});",
+          },
+          {
+            type: 'p',
+            text: 'On PostgreSQL you can add a second safety net with **row-level security**. The database itself then refuses to return rows that do not match the current tenant, even when application code makes a mistake.',
+          },
+        ],
+      },
+      {
+        heading: 'Authentication, roles and billing',
+        blocks: [
+          {
+            type: 'ul',
+            items: [
+              'Let a user belong to several tenants, and store the active tenant in the session.',
+              'Use roles such as owner, admin and member, and check them on the server for every action.',
+              'Link billing to the tenant, not the user. Store the subscription plan on the tenant record and enforce plan limits in the same shared helper.',
+              'Send invitations with expiring, single-use tokens, and log every change to members and billing.',
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Security and testing checklist',
+        blocks: [
+          {
+            type: 'ul',
+            items: [
+              'Write an automated test that signs in as tenant A and proves that tenant B’s records are never returned.',
+              'Rate-limit login, invitation and API routes per tenant and per user.',
+              'Keep secrets out of client code and separate them per environment.',
+              'Back up each tenant’s data and test a restore before you need one.',
+              'Use a monitoring tool so a failing tenant does not go unnoticed.',
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Where to start',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Start with one tenant-aware feature, the tenant model, the shared helper and one isolation test. Those four pieces give you a foundation that can grow into billing, roles and custom domains without rewriting the product. If you are planning a SaaS and want the architecture set up correctly from day one, the next step is to talk through your tenants, data and pricing.',
+          },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'What is a multi-tenant SaaS?',
+        a: 'A multi-tenant SaaS is one application and one deployment that serves many customers, called tenants. Each tenant has its own users and data, which are kept separate by the application and the database.',
+      },
+      {
+        q: 'Is Next.js good for a multi-tenant SaaS?',
+        a: 'Yes. Next.js handles marketing pages, the dashboard, API routes and middleware in one project. Middleware is especially useful for identifying the tenant from the subdomain or custom domain on each request.',
+      },
+      {
+        q: 'Can Rajiul Rayhan build a multi-tenant SaaS with Next.js?',
+        a: 'Yes. Rajiul Rayhan can design the tenancy model, authentication, roles, billing and deployment for a custom Next.js SaaS product.',
+      },
+    ],
+    cta: 'Planning a multi-tenant SaaS? Rajiul Rayhan can design the tenant model, data isolation, authentication and billing for your Next.js product.',
+    ctaHref: '/#contact',
   },
 ];
 

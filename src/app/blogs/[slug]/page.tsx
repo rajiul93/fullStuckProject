@@ -201,7 +201,7 @@ export default async function BlogPostPage({ params }: Params) {
             </h2>
             <p>{post.cta}</p>
             <div className="seo-actions">
-              <Link href="/contact" className="portfolio-button button-primary">
+              <Link href={post.ctaHref ?? '/contact'} className="portfolio-button button-primary">
                 Start a conversation <ArrowUpRight size={16} />
               </Link>
               <Link href="/#projects" className="portfolio-button button-secondary">
