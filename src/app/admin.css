@@ -342,3 +342,35 @@
 .admin-shell .proposal-editor .ql-table-select-container {
   color: #111;
 }
+
+/* The proposal shown read-only (client portal): no editor frame, just the document. */
+.admin-shell .proposal-view .ql-toolbar {
+  display: none;
+}
+.admin-shell .proposal-view .ql-container.ql-snow {
+  border: 0;
+  background: transparent;
+}
+.admin-shell .proposal-view .ql-editor {
+  min-height: 0;
+  padding: 0;
+}
+
+/* Client login: a warm, hopeful glow (lime and emerald light rising over deep green) instead of
+   plain black, with a faint dot grid. */
+.client-welcome {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 0%, rgb(190 255 90 / 0.28), transparent 70%),
+    radial-gradient(circle at 12% 85%, rgb(16 185 129 / 0.35), transparent 45%),
+    radial-gradient(circle at 90% 70%, rgb(45 212 191 / 0.28), transparent 45%),
+    linear-gradient(165deg, #12352a 0%, #0f2e2a 45%, #0c2631 100%);
+}
+.client-welcome::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  pointer-events: none;
+}

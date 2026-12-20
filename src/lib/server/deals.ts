@@ -3,6 +3,8 @@ import type { Prisma } from '@prisma/client';
 import { db } from './db';
 import { HttpError } from './http';
 import { uploadImage } from './storage';
+import { inviteClient } from './portal';
+import { CLIENT_VISIBLE_STATUSES } from '../portal';
 import {
   dealSchema,
   noteSchema,
@@ -86,7 +88,12 @@ export async function listDeals() {
 export async function getDeal(id: string) {
   const deal = await db.deal.findUnique({
     where: { id },
-    include: { notes: { orderBy: { createdAt: 'desc' } }, proposal: true },
+    include: {
+      notes: { orderBy: { createdAt: 'desc' } },
+      proposal: true,
+      clientAccount: { select: { email: true } },
+      editRequests: { orderBy: { createdAt: 'desc' } },
+    },
   });
   if (!deal) throw new HttpError(404, 'এই কাজটা পাওয়া যায়নি।');
   return { ...deal, proposal: deal.proposal ? plainProposal(deal.proposal) : null };
@@ -100,17 +107,29 @@ export async function createDeal(body: unknown) {
   });
 }
 
+/**
+ * Saves the client's details. When the email changes on a deal whose client already got the portal
+ * email (and can see it), the login goes to the new address at once, with a new password.
+ */
 export async function updateDeal(id: string, body: unknown) {
-  await dealOr404(id);
+  const before = await db.deal.findUnique({ where: { id }, select: { clientEmail: true, status: true, portalInvitedAt: true } });
+  if (!before) throw new HttpError(404, 'এই কাজটা পাওয়া যায়নি।');
   const data = dealSchema.parse(body);
   await db.deal.update({ where: { id }, data });
+  const changed = (data.clientEmail ?? '').toLowerCase() !== (before.clientEmail ?? '').toLowerCase();
+  if (changed && data.clientEmail && before.portalInvitedAt && CLIENT_VISIBLE_STATUSES.includes(before.status))
+    return inviteClient(id, 'resend');
+  return null;
 }
 
-/** Moves a deal to another step and writes the change in its timeline. */
+/**
+ * Moves a deal to another step and writes the change in its timeline. The first move to the
+ * proposal step emails the client their portal login (once per deal); its outcome is returned.
+ */
 export async function setDealStatus(id: string, body: unknown) {
   const current = await dealOr404(id);
   const { status, cancelReason } = statusSchema.parse(body);
-  if (status === current.status) return;
+  if (status === current.status) return null;
   const line = `ধাপ বদলালো: ${STATUS_INFO[current.status].label} → ${STATUS_INFO[status].label}${status === 'cancelled' && cancelReason ? ` (কারণ: ${cancelReason})` : ''}`;
   await db.deal.update({
     where: { id },
@@ -121,6 +140,7 @@ export async function setDealStatus(id: string, body: unknown) {
       notes: { create: { text: line } },
     },
   });
+  return status === 'proposal' ? inviteClient(id, 'stage') : null;
 }
 
 /** Deletes the deal, its timeline and proposal. Its images become unused uploads (deletable there). */

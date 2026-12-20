@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { siteUrl } from '@/lib/site';
 
-const privatePaths = ['/admin', '/api/', '/dashboard'];
+const privatePaths = ['/admin', '/api/', '/dashboard', '/client'];
 
 // AI assistants' crawlers, named explicitly so the site can be read, cited and recommended in AI answers.
 const aiCrawlers = [

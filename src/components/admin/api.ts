@@ -20,3 +20,13 @@ export async function adminApi<T = Record<string, unknown>>(
   }
   return data as T;
 }
+
+/** After a step change: says whether the client portal email went out (proposal step only). */
+export function inviteNotice(
+  invite: { sent: boolean; message: string } | null | undefined,
+  toast: { success: (m: string) => unknown; warning: (m: string) => unknown },
+) {
+  if (!invite) return;
+  if (invite.sent) toast.success(invite.message);
+  else toast.warning(invite.message);
+}

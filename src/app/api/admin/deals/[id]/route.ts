@@ -19,8 +19,8 @@ export async function GET(_request: Request, { params }: Context) {
 export async function PUT(request: Request, { params }: Context) {
   try {
     await requireAdmin(request);
-    await updateDeal((await params).id, await request.json());
-    return NextResponse.json({ success: true });
+    const invite = await updateDeal((await params).id, await request.json());
+    return NextResponse.json({ success: true, invite });
   } catch (error) {
     return apiError(error);
   }

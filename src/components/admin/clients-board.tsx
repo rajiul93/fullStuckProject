@@ -16,7 +16,7 @@ import {
 } from '@dnd-kit/core';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DEAL_STATUSES, money, STATUS_INFO, type Currency, type DealInput, type DealStatus } from '@/lib/deals';
-import { adminApi } from './api';
+import { adminApi, inviteNotice } from './api';
 import { DealForm, emptyDeal, fieldClass } from './deal-form';
 
 type BoardDeal = {
@@ -142,8 +142,12 @@ export default function ClientsBoard() {
     const before = board;
     setBoard((current) => current && { ...current, deals: current.deals.map((deal) => (deal.id === id ? { ...deal, status } : deal)) });
     try {
-      await adminApi(`/api/admin/deals/${id}/status`, { method: 'PUT', body: JSON.stringify({ status, cancelReason }) });
+      const { invite } = await adminApi<{ invite: { sent: boolean; message: string } | null }>(`/api/admin/deals/${id}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status, cancelReason }),
+      });
       toast.success(`${STATUS_INFO[status].label}-এ নেওয়া হলো`);
+      inviteNotice(invite, toast);
       load();
     } catch (e) {
       setBoard(before);

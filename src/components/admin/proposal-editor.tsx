@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import type Quill from 'quill';
+import { CHANGE_COLORS } from '@/lib/portal';
 import 'quill/dist/quill.snow.css';
 import 'quill-table-better/dist/quill-table-better.css';
 
@@ -29,10 +30,24 @@ export default function ProposalEditor({
   initialContent,
   onChange,
   uploadImage,
+  readOnly = false,
+  compareTo,
+  reportInitial = false,
+  placeholder = 'Requirement, scope, milestone, শর্ত… (table আর ছবি দেওয়া যায়)',
 }: {
   initialContent: string;
-  onChange: (html: string) => void;
-  uploadImage: (file: File) => Promise<string>;
+  onChange?: (html: string) => void;
+  uploadImage?: (file: File) => Promise<string>;
+  /** Shows the proposal without a toolbar or editing (the client portal's view). */
+  readOnly?: boolean;
+  /**
+   * Read-only review: the saved content `initialContent` is compared with this older version and
+   * shown with what changed marked (added text green, removed text red and struck through).
+   */
+  compareTo?: string;
+  /** Also calls onChange once the saved content is loaded, so it is sent back in Delta form. */
+  reportInitial?: boolean;
+  placeholder?: string;
 }) {
   const holder = useRef<HTMLDivElement>(null);
   // The latest callbacks, without re-creating the editor when the parent re-renders.
@@ -48,7 +63,7 @@ export default function ProposalEditor({
     if (!host) return;
 
     (async () => {
-      const [{ default: QuillClass }, { default: QuillTableBetter }] = await Promise.all([
+      const [{ default: QuillClass, Delta }, { default: QuillTableBetter }] = await Promise.all([
         import('quill'),
         import('quill-table-better'),
       ]);
@@ -65,7 +80,7 @@ export default function ProposalEditor({
           if (!file.type.startsWith('image/')) continue;
           const toastId = toast.loading(`ছবি upload হচ্ছে: ${file.name}`);
           try {
-            const url = await callbacks.current.uploadImage(file);
+            const url = await callbacks.current.uploadImage!(file);
             editor.insertEmbed(index, 'image', url, 'user');
             index += 1;
             editor.setSelection(index, 0, 'silent');
@@ -78,8 +93,17 @@ export default function ProposalEditor({
 
       quill = new QuillClass(editorEl, {
         theme: 'snow',
-        placeholder: 'Requirement, scope, milestone, শর্ত… (table আর ছবি দেওয়া যায়)',
-        modules: {
+        readOnly,
+        placeholder: readOnly ? '' : placeholder,
+        modules: readOnly
+          ? {
+              // quill-table-better reads the toolbar when it starts (tables won't load without it),
+              // so read-only keeps a one-button toolbar that CSS hides (.proposal-view).
+              toolbar: { container: [['table-better']] },
+              table: false,
+              'table-better': { language: 'en_US', menus: [], toolbarTable: false },
+            }
+          : {
           toolbar: {
             container: [
               [{ header: [1, 2, 3, false] }],
@@ -116,25 +140,38 @@ export default function ProposalEditor({
           keyboard: { bindings: QuillTableBetter.keyboardBindings },
         },
       });
-      if (initialContent) {
-        let delta: unknown = null;
+      // Saved content as a Delta: JSON {delta}, or plain HTML from before.
+      const toDelta = (content: string) => {
+        if (!content) return new Delta();
         try {
-          delta = (JSON.parse(initialContent) as { delta?: unknown }).delta ?? null;
+          const ops = (JSON.parse(content) as { delta?: { ops?: unknown } }).delta?.ops;
+          if (Array.isArray(ops)) return new Delta(ops);
         } catch {
           /* plain HTML from before */
         }
-        // updateContents into the empty editor, never setContents or dangerouslyPasteHTML: those
-        // leave quill-table-better's cells empty (its README says the same).
-        quill.updateContents(
-          (delta ?? quill.clipboard.convert({ html: initialContent })) as Parameters<Quill['updateContents']>[0],
-          'silent',
-        );
+        return quill!.clipboard.convert({ html: content });
+      };
+      // updateContents into the empty editor, never setContents or dangerouslyPasteHTML: those
+      // leave quill-table-better's cells empty (its README says the same).
+      if (compareTo !== undefined) {
+        const before = toDelta(compareTo);
+        const marked = new Delta();
+        for (const op of before.diff(toDelta(initialContent)).ops) {
+          if (op.insert !== undefined) marked.insert(op.insert, { ...op.attributes, background: CHANGE_COLORS.added });
+          else if (op.delete) marked.retain(op.delete, { background: CHANGE_COLORS.removed, strike: true });
+          else if (op.retain !== undefined)
+            marked.retain(op.retain, op.attributes ? { ...op.attributes, background: CHANGE_COLORS.restyled } : undefined);
+        }
+        quill.updateContents(before.compose(marked), 'silent');
+      } else if (initialContent) {
+        quill.updateContents(toDelta(initialContent), 'silent');
       }
       // root.innerHTML, not getSemanticHTML(): Quill 2.0.3's semantic HTML turns every space into
       // &nbsp;, so long lines would never wrap.
-      quill.on('text-change', () =>
-        callbacks.current.onChange(JSON.stringify({ v: 1, delta: quill!.getContents(), html: quill!.root.innerHTML })),
-      );
+      const report = () =>
+        callbacks.current.onChange?.(JSON.stringify({ v: 1, delta: quill!.getContents(), html: quill!.root.innerHTML }));
+      quill.on('text-change', report);
+      if (reportInitial) report();
     })().catch((error) => {
       console.error('Proposal editor failed to load', error);
       toast.error('Editor লোড হলো না। পাতাটা আবার খোলো।');
@@ -149,5 +186,5 @@ export default function ProposalEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <div ref={holder} className="proposal-editor" />;
+  return <div ref={holder} className={readOnly ? 'proposal-editor proposal-view' : 'proposal-editor'} />;
 }

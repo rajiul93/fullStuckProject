@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowLeft, Mail, MessageCircle, Pencil, Phone, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink, Mail, MessageCircle, Pencil, Phone, Send, Trash2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   CURRENCIES,
@@ -17,7 +17,8 @@ import {
   type DealInput,
   type DealStatus,
 } from '@/lib/deals';
-import { adminApi } from './api';
+import { CHANGE_COLORS, EDIT_REQUEST_LABEL } from '@/lib/portal';
+import { adminApi, inviteNotice } from './api';
 import { DealForm, fieldClass, type DealFields } from './deal-form';
 
 // Quill touches `document`, so it loads in the browser only.
@@ -27,6 +28,16 @@ const ProposalEditor = dynamic(() => import('./proposal-editor'), {
 });
 
 type Note = { id: string; text: string; createdAt: string };
+type Proposed = { price: number | null; currency: Currency; advancePercent: number | null; deadline: string | null; content: string };
+type EditRequest = {
+  id: string;
+  message: string;
+  status: keyof typeof EDIT_REQUEST_LABEL;
+  createdAt: string;
+  submittedAt: string | null;
+  proposed: Proposed | null;
+};
+type Invite = { sent: boolean; message: string } | null;
 type Proposal = {
   price: number | null;
   currency: Currency;
@@ -50,6 +61,9 @@ type Deal = {
   createdAt: string;
   notes: Note[];
   proposal: Proposal | null;
+  clientAccount: { email: string } | null;
+  portalInvitedAt: string | null;
+  editRequests: EditRequest[];
 };
 
 const emptyProposal: Proposal = { price: null, currency: 'BDT', advancePercent: 50, deadline: null, status: 'draft', content: '' };
@@ -222,6 +236,201 @@ function ProposalSection({ deal }: { deal: Deal }) {
   );
 }
 
+/**
+ * The client portal for this deal: whether the login email went out, a button to send a new
+ * password, and the client's edit requests to approve or decline.
+ */
+function PortalSection({
+  deal,
+  busy,
+  run,
+}: {
+  deal: Deal;
+  busy: boolean;
+  run: (action: () => Promise<unknown>, done: string) => Promise<boolean>;
+}) {
+  const visible = ['proposal', 'confirmed', 'in_progress', 'delivered'].includes(deal.status);
+  const decide = (requestId: string, action: 'approve' | 'decline') =>
+    run(
+      () => adminApi(`/api/admin/deals/${deal.id}/edit-requests/${requestId}`, { method: 'PUT', body: JSON.stringify({ action }) }),
+      action === 'approve' ? 'Approve হলো, ক্লায়েন্ট এখন এডিট করতে পারবে' : 'না করা হলো',
+    );
+  const scrollToReview = () => document.getElementById('client-edit-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const resend = () =>
+    confirm(`${deal.clientEmail}-এ নতুন পাসওয়ার্ডসহ login মেইল যাবে, আগের পাসওয়ার্ড আর চলবে না। পাঠাবে?`) &&
+    void run(async () => {
+      const { invite } = await adminApi<{ invite: Invite }>(`/api/admin/deals/${deal.id}/portal`, { method: 'POST' });
+      if (invite && !invite.sent) throw new Error(invite.message);
+    }, 'Login মেইল গেল');
+
+  return (
+    <section className="space-y-3 rounded-xl border border-border bg-card p-4">
+      <h2 className="font-semibold">ক্লায়েন্ট পোর্টাল</h2>
+      <div className="space-y-1 text-sm text-muted-foreground">
+        {deal.portalInvitedAt ? (
+          <p>
+            Login মেইল গেছে {dateTime(deal.portalInvitedAt)}
+            {deal.clientAccount && <> · {deal.clientAccount.email}</>}
+          </p>
+        ) : (
+          <p>Proposal ধাপে নিলে ক্লায়েন্টের ইমেইলে login মেইল যাবে (একবারই)।</p>
+        )}
+        <p>{visible ? 'ক্লায়েন্ট এই proposal দেখতে পাচ্ছে।' : 'এই ধাপে ক্লায়েন্ট কিছু দেখতে পায় না।'}</p>
+      </div>
+      <div className="flex flex-wrap gap-3 text-xs">
+        {deal.clientEmail && (deal.portalInvitedAt || visible) && (
+          <button type="button" disabled={busy} onClick={resend} className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 disabled:opacity-50">
+            <Send size={12} /> Login মেইল পাঠাও (নতুন পাসওয়ার্ড)
+          </button>
+        )}
+        <a href="/client/login" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+          <ExternalLink size={12} /> Client login পাতা
+        </a>
+      </div>
+      {deal.editRequests.length > 0 && (
+        <div className="space-y-2 pt-1">
+          <h3 className="text-sm font-medium">এডিট রিকোয়েস্ট</h3>
+          <ul className="space-y-2">
+            {deal.editRequests.map((request) => (
+              <li
+                key={request.id}
+                className={`rounded-lg border p-3 text-sm ${request.status === 'pending' || request.status === 'submitted' ? 'border-amber-400/60' : 'border-border'}`}
+              >
+                <p className="whitespace-pre-wrap">{request.message}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {dateTime(request.createdAt)} · {EDIT_REQUEST_LABEL[request.status]}
+                </p>
+                {request.status === 'submitted' && (
+                  <button
+                    type="button"
+                    onClick={scrollToReview}
+                    className="mt-2 inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+                  >
+                    Review করো
+                  </button>
+                )}
+                {(request.status === 'pending' || request.status === 'approved') && (
+                  <div className="mt-2 flex gap-2">
+                    {request.status === 'pending' && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void decide(request.id, 'approve')}
+                        className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
+                      >
+                        <Check size={12} /> Approve
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void decide(request.id, 'decline')}
+                      className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs disabled:opacity-50"
+                    >
+                      <X size={12} /> {request.status === 'approved' ? 'অনুমতি ফেরত নাও' : 'না'}
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const reviewMoney = (value: number | null, currency: Currency) => (value === null ? '—' : money(value, currency));
+const reviewDate = (value: string | null) =>
+  value ? new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—';
+
+/**
+ * The client's saved edit, waiting for the owner: price, advance and deadline side by side (changed
+ * rows marked) and the body with every change highlighted. Nothing is live until "Apply".
+ */
+function ReviewPanel({
+  deal,
+  request,
+  busy,
+  run,
+}: {
+  deal: Deal;
+  request: EditRequest & { proposed: Proposed };
+  busy: boolean;
+  run: (action: () => Promise<unknown>, done: string) => Promise<boolean>;
+}) {
+  const current = deal.proposal ?? emptyProposal;
+  const next = request.proposed;
+  const rows = [
+    { label: 'দাম', before: reviewMoney(current.price, current.currency), after: reviewMoney(next.price, next.currency) },
+    { label: 'অগ্রিম %', before: current.advancePercent ?? '—', after: next.advancePercent ?? '—' },
+    { label: 'Deadline', before: reviewDate(current.deadline), after: reviewDate(next.deadline) },
+  ].map((row) => ({ ...row, changed: String(row.before) !== String(row.after) }));
+  const bodyChanged = current.content !== next.content;
+  const decide = (action: 'apply' | 'reject') =>
+    confirm(action === 'apply' ? 'ক্লায়েন্টের এডিট proposal-এ বসিয়ে দেবে?' : 'ক্লায়েন্টের এডিট বাতিল করবে? Proposal আগের মতোই থাকবে।') &&
+    void run(
+      () => adminApi(`/api/admin/deals/${deal.id}/edit-requests/${request.id}`, { method: 'PUT', body: JSON.stringify({ action }) }),
+      action === 'apply' ? 'ক্লায়েন্টের এডিট apply হলো' : 'ক্লায়েন্টের এডিট বাতিল হলো',
+    );
+
+  return (
+    <section id="client-edit-review" className="scroll-mt-4 space-y-4 rounded-xl border-2 border-amber-400/70 bg-card p-4 md:p-6">
+      <div>
+        <h2 className="text-xl font-semibold">ক্লায়েন্টের এডিট: review করো</h2>
+        <p className="text-sm text-muted-foreground">
+          {request.submittedAt && <>পাঠিয়েছে {dateTime(request.submittedAt)}. </>}
+          Apply না করা পর্যন্ত proposal আগের মতোই আছে, ক্লায়েন্টও আগেরটাই দেখছে।
+        </p>
+        <p className="mt-1 whitespace-pre-wrap text-sm">রিকোয়েস্ট: {request.message}</p>
+      </div>
+      <table className="w-full text-sm">
+        <thead className="text-left text-xs text-muted-foreground">
+          <tr>
+            <th className="py-1 font-normal" />
+            <th className="py-1 font-normal">আগে</th>
+            <th className="py-1 font-normal">ক্লায়েন্টের এডিট</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label} style={row.changed ? { background: CHANGE_COLORS.restyled } : undefined}>
+              <td className="px-2 py-1.5 font-medium">{row.label}</td>
+              <td className={`px-2 py-1.5 ${row.changed ? 'line-through opacity-70' : ''}`}>{row.before}</td>
+              <td className={`px-2 py-1.5 ${row.changed ? 'font-semibold' : ''}`}>{row.after}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">লেখা</span>
+          {bodyChanged ? (
+            <>
+              <span className="rounded px-1.5 py-0.5 text-foreground" style={{ background: CHANGE_COLORS.added }}>যোগ করেছে</span>
+              <span className="rounded px-1.5 py-0.5 text-foreground line-through" style={{ background: CHANGE_COLORS.removed }}>মুছেছে</span>
+              <span className="rounded px-1.5 py-0.5 text-foreground" style={{ background: CHANGE_COLORS.restyled }}>format বদলেছে</span>
+            </>
+          ) : (
+            <span>লেখায় কোনো বদল নেই</span>
+          )}
+        </div>
+        <div className="rounded-lg border border-border p-3">
+          <ProposalEditor key={request.id} initialContent={next.content} compareTo={current.content} readOnly />
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy} onClick={() => decide('apply')} className="inline-flex items-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
+          <Check size={14} /> Apply করো
+        </button>
+        <button type="button" disabled={busy} onClick={() => decide('reject')} className="inline-flex items-center gap-1 rounded-lg border border-border px-4 py-2 text-sm disabled:opacity-50">
+          <X size={14} /> বাতিল করো
+        </button>
+      </div>
+    </section>
+  );
+}
+
 /** One piece of client work: who, which step, its timeline and its proposal. */
 export default function DealDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -259,14 +468,26 @@ export default function DealDetail({ id }: { id: string }) {
   }
 
   const changeStatus = (status: DealStatus, reason?: string) =>
-    run(() => adminApi(`/api/admin/deals/${id}/status`, { method: 'PUT', body: JSON.stringify({ status, cancelReason: reason }) }), `${STATUS_INFO[status].label}-এ নেওয়া হলো`);
+    run(async () => {
+      const { invite } = await adminApi<{ invite: Invite }>(`/api/admin/deals/${id}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status, cancelReason: reason }),
+      });
+      inviteNotice(invite, toast);
+    }, `${STATUS_INFO[status].label}-এ নেওয়া হলো`);
 
   // The API takes the whole form, so a quick email/phone is sent with the rest unchanged.
-  const saveContact = (change: Partial<DealFields>) =>
-    run(() => adminApi(`/api/admin/deals/${id}`, { method: 'PUT', body: JSON.stringify({ ...fields(deal!), ...change }) }), 'যোগ হলো');
+  const saveDeal = async (values: DealInput) => {
+    const { invite } = await adminApi<{ invite: Invite }>(`/api/admin/deals/${id}`, { method: 'PUT', body: JSON.stringify(values) });
+    inviteNotice(invite, toast);
+  };
+  const saveContact = (change: Partial<DealFields>) => run(() => saveDeal({ ...fields(deal!), ...change }), 'যোগ হলো');
 
   if (error) return <p role="alert" className="text-sm text-red-400">{error}</p>;
   if (!deal) return <p role="status" className="text-sm text-muted-foreground">লোড হচ্ছে…</p>;
+  const review = deal.editRequests.find(
+    (request): request is EditRequest & { proposed: Proposed } => request.status === 'submitted' && request.proposed !== null,
+  );
 
   return (
     <div className="space-y-6">
@@ -306,6 +527,9 @@ export default function DealDetail({ id }: { id: string }) {
         </div>
         {deal.status === 'cancelled' && deal.cancelReason && <p className="text-sm text-rose-400">বাতিলের কারণ: {deal.cancelReason}</p>}
       </div>
+
+      {/* A client's edit waiting for review comes first, full width, so it is not missed. */}
+      {review && <ReviewPanel deal={deal} request={review} busy={busy} run={run} />}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className="space-y-6">
@@ -351,6 +575,8 @@ export default function DealDetail({ id }: { id: string }) {
             </dl>
           </section>
 
+          <PortalSection deal={deal} busy={busy} run={run} />
+
           <section className="space-y-3 rounded-xl border border-border bg-card p-4">
             <h2 className="font-semibold">টাইমলাইন</h2>
             <form
@@ -391,7 +617,8 @@ export default function DealDetail({ id }: { id: string }) {
           </button>
         </div>
 
-        <ProposalSection deal={deal} />
+        {/* An applied client edit reloads the editor with their version. */}
+        <ProposalSection key={deal.editRequests.filter((request) => request.status === 'done').length} deal={deal} />
       </div>
 
       <Dialog open={editing} onOpenChange={setEditing}>
@@ -406,7 +633,15 @@ export default function DealDetail({ id }: { id: string }) {
             busy={busy}
             onCancel={() => setEditing(false)}
             onSubmit={async (values: DealInput) => {
-              if (await run(() => adminApi(`/api/admin/deals/${id}`, { method: 'PUT', body: JSON.stringify(values) }), 'সেভ হলো')) setEditing(false);
+              if (
+                deal.portalInvitedAt &&
+                ['proposal', 'confirmed', 'in_progress', 'delivered'].includes(deal.status) &&
+                values.clientEmail?.trim().toLowerCase() !== (deal.clientEmail ?? '').toLowerCase() &&
+                values.clientEmail?.trim() &&
+                !confirm(`নতুন ইমেইল ${values.clientEmail.trim()}-এ নতুন পাসওয়ার্ডসহ login মেইল যাবে। সেভ করবে?`)
+              )
+                return;
+              if (await run(() => saveDeal(values), 'সেভ হলো')) setEditing(false);
             }}
           />
         </DialogContent>
