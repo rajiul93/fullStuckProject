@@ -48,7 +48,7 @@ export default function ClientHeader() {
           <button type="button" onClick={() => setChanging(true)} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
             <KeyRound size={14} /> Password
           </button>
-          <button type="button" onClick={signOut} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+          <button type="button" onClick={signOut} className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-3 py-1.5 font-medium text-white hover:bg-red-500">
             <LogOut size={14} /> Sign out
           </button>
         </div>
