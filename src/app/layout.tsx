@@ -40,7 +40,10 @@ export const metadata: Metadata = {
     googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
   },
   verification: {
-    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    // Search Console "HTML tag" token (public meta value, not a secret).
+    google:
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+      '37Aiqte_Jp39PF4zAGdqhlkHUsnElON4eKKu-_sIzpI',
   },
   openGraph: {
     type: 'website',
