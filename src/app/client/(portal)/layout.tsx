@@ -9,7 +9,7 @@ export default async function PortalLayout({ children }: { children: React.React
   if (!client) redirect('/client/login');
   return (
     <>
-      <ClientHeader name={client.name} email={client.email} />
+      <ClientHeader />
       <main className="mx-auto w-full max-w-5xl px-4 py-8 md:px-6">{children}</main>
     </>
   );

@@ -11,7 +11,7 @@ import { clientApi } from './api';
 
 const field = 'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm';
 
-export default function ClientHeader({ name, email }: { name: string; email: string }) {
+export default function ClientHeader() {
   const router = useRouter();
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,9 +45,6 @@ export default function ClientHeader({ name, email }: { name: string; email: str
           <Image src="/images/logo-rayhan-signature.png" alt="" width={785} height={200} className="h-9 w-auto" priority />
         </Link>
         <div className="flex items-center gap-3 text-sm">
-          <span className="hidden text-muted-foreground sm:inline" title={email}>
-            {name}
-          </span>
           <button type="button" onClick={() => setChanging(true)} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
             <KeyRound size={14} /> Password
           </button>
