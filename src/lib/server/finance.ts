@@ -5,6 +5,7 @@ import {
   categorySchema,
   categoryUpdateSchema,
   daySchema,
+  ENTRY_KINDS,
   FINANCE_KINDS,
   KIND_INFO,
   monthText,
@@ -25,25 +26,27 @@ export async function getBook(date: string, month: string) {
 
   const [categories, dayEntries, day, monthEntries, balances] = await Promise.all([
     db.financeCategory.findMany({ orderBy: [{ kind: 'asc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }] }),
-    db.financeEntry.findMany({ where: { date: asDate(date) }, select: { categoryId: true, side: true, amount: true } }),
+    db.financeEntry.findMany({ where: { date: asDate(date) }, select: { categoryId: true, side: true, amount: true, detail: true } }),
     db.financeDay.findUnique({ where: { date: asDate(date) } }),
     db.financeEntry.findMany({ where: { date: { gte: from, lt: to } }, select: { date: true, side: true, amount: true, category: { select: { id: true, kind: true } } } }),
-    // Savings and debts run across months: their balance is everything so far.
-    db.financeEntry.groupBy({ by: ['categoryId', 'side'], where: { category: { kind: { in: ['saving', 'debt'] } } }, _sum: { amount: true } }),
+    // Debts run across months: their balance is everything so far.
+    db.financeEntry.groupBy({ by: ['categoryId', 'side'], where: { category: { kind: 'debt' } }, _sum: { amount: true } }),
   ]);
 
   const totals = Object.fromEntries(FINANCE_KINDS.map((kind) => [kind, { in: 0, out: 0 }])) as Record<FinanceKind, { in: number; out: number }>;
   const byCategory: Record<string, number> = {};
-  const byDay: Record<string, { expense: number; income: number }> = {};
+  // Per day, for the month calendar: spent, earned, borrowed and repaid.
+  const byDay: Record<string, { expense: number; income: number; borrowed: number; repaid: number }> = {};
   for (const entry of monthEntries) {
     const amount = Number(entry.amount);
     const kind = entry.category.kind;
     totals[kind][entry.side as 'in' | 'out'] += amount;
     if (entry.side === 'in') byCategory[entry.category.id] = (byCategory[entry.category.id] ?? 0) + amount;
-    if (kind === 'expense' || kind === 'income') {
+    const field = kind === 'expense' || kind === 'income' ? kind : kind === 'debt' ? (entry.side === 'in' ? 'borrowed' : 'repaid') : null;
+    if (field) {
       const key = dayText(entry.date);
-      byDay[key] ??= { expense: 0, income: 0 };
-      byDay[key][kind] += amount;
+      byDay[key] ??= { expense: 0, income: 0, borrowed: 0, repaid: 0 };
+      byDay[key][field] += amount;
     }
   }
   const balance: Record<string, number> = {};
@@ -55,12 +58,12 @@ export async function getBook(date: string, month: string) {
     categories,
     day: {
       note: day?.note ?? '',
-      values: dayEntries.map((entry) => ({ categoryId: entry.categoryId, side: entry.side, amount: Number(entry.amount) })),
+      values: dayEntries.map((entry) => ({ categoryId: entry.categoryId, side: entry.side, amount: Number(entry.amount), detail: entry.detail })),
     },
     summary: {
       totals,
-      // Money left this month: earned − spent − put into savings + taken out of savings.
-      left: totals.income.in - totals.expense.in - totals.saving.in + totals.saving.out,
+      // জমা this month: earned − spent − debts repaid. Borrowed money is owed, so it does not count.
+      saved: totals.income.in - totals.expense.in - totals.debt.out,
       byCategory,
       days: Object.entries(byDay)
         .map(([day, sums]) => ({ day, ...sums }))
@@ -88,7 +91,7 @@ export async function saveDay(body: unknown) {
   await db.$transaction([
     db.financeEntry.deleteMany({ where: { date: day } }),
     db.financeEntry.createMany({
-      data: values.filter((value) => value.amount > 0).map((value) => ({ date: day, categoryId: value.categoryId, side: value.side, amount: value.amount })),
+      data: values.filter((value) => value.amount > 0).map((value) => ({ date: day, categoryId: value.categoryId, side: value.side, amount: value.amount, detail: value.detail || null })),
     }),
     note
       ? db.financeDay.upsert({ where: { date: day }, create: { date: day, note }, update: { note } })
@@ -124,7 +127,7 @@ export async function deleteCategory(id: string) {
 /** A starting set (বাজার, যাতায়াত…) for the kinds that have no categories yet. */
 export async function addStarterCategories() {
   const existing = new Set((await db.financeCategory.findMany({ select: { kind: true } })).map((category) => category.kind));
-  const data = FINANCE_KINDS.filter((kind) => !existing.has(kind)).flatMap((kind) =>
+  const data = ENTRY_KINDS.filter((kind) => !existing.has(kind)).flatMap((kind) =>
     KIND_INFO[kind].examples.map((name, sortOrder) => ({ kind, name, sortOrder })),
   );
   if (data.length) await db.financeCategory.createMany({ data, skipDuplicates: true });

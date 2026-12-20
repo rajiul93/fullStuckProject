@@ -7,6 +7,11 @@ import { z } from 'zod';
 
 export const FINANCE_KINDS = ['expense', 'income', 'saving', 'debt'] as const;
 export type FinanceKind = (typeof FINANCE_KINDS)[number];
+/**
+ * The kinds typed in by hand. জমা is not typed (owner, 2026-12-20): it is worked out as
+ * আয় − খরচ − দেনা শোধ. 'saving' stays in FINANCE_KINDS only so older rows still read.
+ */
+export const ENTRY_KINDS = ['expense', 'income', 'debt'] as const satisfies readonly FinanceKind[];
 export type Side = 'in' | 'out';
 
 /**
@@ -57,15 +62,31 @@ export const KIND_INFO: Record<FinanceKind, { label: string; hint: string; sides
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
 
-/** "১,২৫০.৫০" or "1250.5" → 1250.5; blank → 0; anything else → NaN. */
-export function parseAmount(text: string) {
-  const plain = text
-    .replace(/[০-৯]/g, (digit) => String(BN_DIGITS.indexOf(digit)))
-    .replace(/[,\s৳]/g, '')
-    .trim();
-  if (!plain) return 0;
-  return /^\d+(\.\d{1,2})?$/.test(plain) ? Number(plain) : NaN;
+const toLatinDigits = (text: string) => text.replace(/[০-৯]/g, (digit) => String(BN_DIGITS.indexOf(digit)));
+
+/**
+ * What the owner typed in an amount box, worked out: a plain number ("১,২৫০", "1250.5"), or a sum
+ * with words ("fish 30 + egg 40", "মাছ ৩০০ + ২ ডজন ডিম ১২০"). Each part between "+" counts its last
+ * number, so "2 dozen egg 120" is 120. `detail` keeps the text when it was more than a number.
+ * Blank → 0; a part with no number → NaN.
+ */
+export function parseEntry(text: string): { amount: number; detail: string | null } {
+  const trimmed = text.trim();
+  if (!trimmed) return { amount: 0, detail: null };
+  const plain = toLatinDigits(trimmed).replace(/[,\s৳]/g, '');
+  if (/^\d+(\.\d{1,2})?$/.test(plain)) return { amount: Number(plain), detail: null };
+  let total = 0;
+  for (const part of toLatinDigits(trimmed).split(/[+＋]/)) {
+    if (!part.trim()) continue;
+    const numbers = part.replace(/,/g, '').match(/\d+(\.\d{1,2})?/g);
+    if (!numbers) return { amount: NaN, detail: trimmed };
+    total += Number(numbers[numbers.length - 1]);
+  }
+  return { amount: Math.round(total * 100) / 100, detail: trimmed.slice(0, 300) };
 }
+
+/** Just the amount of what was typed (see parseEntry). */
+export const parseAmount = (text: string) => parseEntry(text).amount;
 
 export const taka = (amount: number) =>
   `৳${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -79,7 +100,7 @@ const dateText = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'তারিখ ঠি
 
 export const categorySchema = z.object({
   name: z.string().trim().min(1, 'নাম লেখো।').max(60),
-  kind: z.enum(FINANCE_KINDS),
+  kind: z.enum(ENTRY_KINDS),
 });
 
 export const categoryUpdateSchema = z.object({
@@ -97,6 +118,8 @@ export const daySchema = z.object({
         categoryId: z.string().min(1).max(64),
         side: z.enum(['in', 'out']),
         amount: z.number().min(0).max(1e10),
+        // The typed sum, e.g. "fish 30 + egg 40"; null for a plain number.
+        detail: z.string().trim().max(300).nullish(),
       }),
     )
     .max(500),

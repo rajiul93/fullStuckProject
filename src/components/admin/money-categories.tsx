@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { FINANCE_KINDS, KIND_INFO, type FinanceKind } from '@/lib/finance';
+import { ENTRY_KINDS, KIND_INFO, type FinanceKind } from '@/lib/finance';
 import { adminApi } from './api';
 import { fieldClass } from './deal-form';
 
@@ -106,7 +106,7 @@ export default function MoneyCategories({ open, onOpenChange, categories, onChan
           <DialogDescription>দিনের হিসাবে কোন কোন ঘর থাকবে, নিজের মতো বানাও। হিসাব আছে এমন ক্যাটাগরি মোছা যায় না, লুকিয়ে রাখা যায়।</DialogDescription>
         </DialogHeader>
         <div className="grid gap-5 sm:grid-cols-2">
-          {FINANCE_KINDS.map((kind) => {
+          {ENTRY_KINDS.map((kind) => {
             const list = categories.filter((c) => c.kind === kind);
             return (
               <section key={kind} className={`rounded-xl border border-t-4 border-border p-3 ${KIND_INFO[kind].tone}`}>
