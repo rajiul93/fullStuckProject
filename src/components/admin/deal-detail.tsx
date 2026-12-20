@@ -275,7 +275,11 @@ function PortalSection({
         ) : (
           <p>Proposal ধাপে নিলে ক্লায়েন্টের ইমেইলে login মেইল যাবে (একবারই)।</p>
         )}
-        <p>{visible ? 'ক্লায়েন্ট এই proposal দেখতে পাচ্ছে।' : 'এই ধাপে ক্লায়েন্ট কিছু দেখতে পায় না।'}</p>
+        <p>
+          {visible
+            ? 'ক্লায়েন্ট এই proposal দেখতে আর এডিট করে review-এ পাঠাতে পারে। তুমি apply না করা পর্যন্ত কিছু বদলায় না।'
+            : 'এই ধাপে ক্লায়েন্ট কিছু দেখতে পায় না।'}
+        </p>
       </div>
       <div className="flex flex-wrap gap-3 text-xs">
         {deal.clientEmail && (deal.portalInvitedAt || visible) && (
@@ -289,7 +293,7 @@ function PortalSection({
       </div>
       {deal.editRequests.length > 0 && (
         <div className="space-y-2 pt-1">
-          <h3 className="text-sm font-medium">এডিট রিকোয়েস্ট</h3>
+          <h3 className="text-sm font-medium">ক্লায়েন্টের এডিট</h3>
           <ul className="space-y-2">
             {deal.editRequests.map((request) => (
               <li
@@ -382,7 +386,7 @@ function ReviewPanel({
           {request.submittedAt && <>পাঠিয়েছে {dateTime(request.submittedAt)}. </>}
           Apply না করা পর্যন্ত proposal আগের মতোই আছে, ক্লায়েন্টও আগেরটাই দেখছে।
         </p>
-        <p className="mt-1 whitespace-pre-wrap text-sm">রিকোয়েস্ট: {request.message}</p>
+        <p className="mt-1 whitespace-pre-wrap text-sm">ক্লায়েন্টের কথা: {request.message}</p>
       </div>
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-muted-foreground">

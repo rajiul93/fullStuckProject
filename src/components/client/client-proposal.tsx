@@ -45,7 +45,7 @@ function Facts({ proposal }: { proposal: NonNullable<Deal['proposal']> }) {
 }
 
 /** The client's edit, once the owner approved their request: the whole proposal, saved once. */
-function EditProposal({ deal, onSaved }: { deal: Deal; onSaved: () => void }) {
+function EditProposal({ deal, onSaved, onCancel }: { deal: Deal; onSaved: () => void; onCancel: () => void }) {
   const [draft, setDraft] = useState<Draft>({
     price: deal.proposal?.price ?? null,
     currency: (deal.proposal?.currency as Currency) ?? 'BDT',
@@ -54,6 +54,7 @@ function EditProposal({ deal, onSaved }: { deal: Deal; onSaved: () => void }) {
     content: deal.proposal?.content ?? '',
   });
   const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState('');
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((current) => ({ ...current, [key]: value }));
 
   async function uploadImage(file: File) {
@@ -65,11 +66,11 @@ function EditProposal({ deal, onSaved }: { deal: Deal; onSaved: () => void }) {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!confirm('Send your changes for review? Editing closes after you send.')) return;
+    if (!confirm('Submit your changes for review? The proposal updates once they are accepted.')) return;
     setSaving(true);
     try {
-      await clientApi(`/api/client/deals/${deal.id}/proposal`, { method: 'PUT', body: JSON.stringify(draft) });
-      toast.success('Your changes were sent. The proposal updates once they are accepted.');
+      await clientApi(`/api/client/deals/${deal.id}/proposal`, { method: 'PUT', body: JSON.stringify({ ...draft, note }) });
+      toast.success('Submitted for review. The proposal updates once your changes are accepted.');
       onSaved();
     } catch (e) {
       toast.error((e as Error).message);
@@ -83,7 +84,7 @@ function EditProposal({ deal, onSaved }: { deal: Deal; onSaved: () => void }) {
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <Pencil size={16} /> Edit your proposal
         </h2>
-        <p className="text-sm text-muted-foreground">Your edit request was approved. Change what you need, then send it once for review. The proposal updates when your changes are accepted.</p>
+        <p className="text-sm text-muted-foreground">Change anything you need, then submit it for review. The proposal updates once your changes are accepted.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block space-y-1.5 lg:col-span-2">
@@ -127,76 +128,55 @@ function EditProposal({ deal, onSaved }: { deal: Deal; onSaved: () => void }) {
         reportInitial
         placeholder="Requirements, scope, milestones…"
       />
-      <button disabled={saving} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-50">
-        {saving ? 'Sending…' : 'Send changes for review'}
-      </button>
+      <label className="block space-y-1.5">
+        <span className="text-sm font-medium">What did you change? (optional)</span>
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={2000} placeholder="e.g. Lowered the budget and added a blog page" className={field} />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button disabled={saving} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-50">
+          {saving ? 'Submitting…' : 'Submit for review'}
+        </button>
+        <button type="button" disabled={saving} onClick={onCancel} className="rounded-lg border border-border px-5 py-2.5 text-sm disabled:opacity-50">
+          Cancel
+        </button>
+      </div>
     </form>
   );
 }
 
-function EditRequests({ deal, onSent }: { deal: Deal; onSent: () => void }) {
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  const open = deal.editRequests.some((request) => request.status === 'pending' || request.status === 'approved' || request.status === 'submitted');
-
-  async function send(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      await clientApi(`/api/client/deals/${deal.id}/edit-requests`, { method: 'POST', body: JSON.stringify({ message }) });
-      toast.success('Edit request sent. You can edit once it is approved.');
-      setMessage('');
-      onSent();
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
+/** What the client submitted before and what became of it. */
+function Submissions({ deal }: { deal: Deal }) {
+  if (!deal.editRequests.length) return null;
   return (
     <section className="space-y-3 rounded-xl border border-border bg-card p-4 md:p-6">
-      <div>
-        <h2 className="text-lg font-semibold">Want to change something?</h2>
-        <p className="text-sm text-muted-foreground">Send an edit request. Once it is approved, you can edit the proposal here.</p>
-      </div>
-      {!open && (
-        <form onSubmit={send} className="space-y-2">
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            rows={3}
-            maxLength={4000}
-            placeholder="What would you like to change?"
-            className={field}
-          />
-          <button disabled={busy || !message.trim()} className="rounded-lg border border-border px-4 py-2 text-sm disabled:opacity-50">
-            {busy ? 'Sending…' : 'Send edit request'}
-          </button>
-        </form>
-      )}
-      {deal.editRequests.length > 0 && (
-        <ul className="space-y-2">
-          {deal.editRequests.map((request) => (
-            <li key={request.id} className="rounded-lg border border-border p-3 text-sm">
-              <p className="whitespace-pre-wrap">{request.message}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {dateTime(request.createdAt)} · <span className={request.status === 'approved' ? 'text-primary' : ''}>{CLIENT_EDIT_REQUEST_LABEL[request.status]}</span>
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
+      <h2 className="text-lg font-semibold">Your changes</h2>
+      <ul className="space-y-2">
+        {deal.editRequests.map((request) => (
+          <li key={request.id} className="rounded-lg border border-border p-3 text-sm">
+            <p className="whitespace-pre-wrap">{request.message}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {dateTime(request.createdAt)} ·{' '}
+              <span className={request.status === 'done' ? 'text-primary' : request.status === 'submitted' ? 'text-amber-400' : ''}>
+                {CLIENT_EDIT_REQUEST_LABEL[request.status]}
+              </span>
+            </p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
-/** The client's view of one proposal: read only, editable once after an approved request. */
+/**
+ * The client's view of one proposal: read only, with an Edit button. Their edit is submitted for
+ * review and changes nothing until the owner accepts it; one waits at a time.
+ */
 export default function ClientProposal({ deal }: { deal: Deal }) {
   const router = useRouter();
-  const refresh = () => router.refresh();
-  // Remount the editors when the saved proposal or the permission changes.
-  const version = `${deal.proposal?.updatedAt ?? ''}-${deal.canEdit}`;
+  const [editing, setEditing] = useState(false);
+  const waiting = !deal.canEdit;
+  // Remount the editors when the saved proposal changes.
+  const version = deal.proposal?.updatedAt ?? '';
 
   return (
     <div className="space-y-6">
@@ -204,15 +184,41 @@ export default function ClientProposal({ deal }: { deal: Deal }) {
         <Link href="/client" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft size={15} /> All proposals
         </Link>
-        <h1 className="text-3xl font-bold break-words">{deal.title}</h1>
-        <p className="text-sm text-muted-foreground">
-          {CLIENT_STATUS_LABEL[deal.status]}
-          {deal.proposal && ` · Updated ${dateTime(deal.proposal.updatedAt)}`}
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-3xl font-bold break-words">{deal.title}</h1>
+            <p className="text-sm text-muted-foreground">
+              {CLIENT_STATUS_LABEL[deal.status]}
+              {deal.proposal && ` · Updated ${dateTime(deal.proposal.updatedAt)}`}
+            </p>
+          </div>
+          {!editing && deal.canEdit && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            >
+              <Pencil size={14} /> Edit proposal
+            </button>
+          )}
+        </div>
+        {waiting && (
+          <p className="rounded-lg border border-amber-400/50 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
+            Your changes are waiting for review. You can edit again once they are accepted or declined.
+          </p>
+        )}
       </div>
 
-      {deal.canEdit ? (
-        <EditProposal key={version} deal={deal} onSaved={refresh} />
+      {editing ? (
+        <EditProposal
+          key={version}
+          deal={deal}
+          onCancel={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            router.refresh();
+          }}
+        />
       ) : deal.proposal ? (
         <>
           <Facts proposal={deal.proposal} />
@@ -227,7 +233,7 @@ export default function ClientProposal({ deal }: { deal: Deal }) {
         <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">The proposal details are being written. Please check back soon.</p>
       )}
 
-      {!deal.canEdit && <EditRequests deal={deal} onSent={refresh} />}
+      <Submissions deal={deal} />
     </div>
   );
 }

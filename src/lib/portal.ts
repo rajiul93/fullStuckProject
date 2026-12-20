@@ -21,18 +21,18 @@ export const EDIT_REQUEST_LABEL = {
   pending: 'অপেক্ষায়',
   approved: 'Approve করা, ক্লায়েন্ট এডিট করতে পারবে',
   declined: 'না করা হয়েছে',
-  submitted: 'ক্লায়েন্ট এডিট পাঠিয়েছে, review বাকি',
+  submitted: 'Review বাকি',
   done: 'Review করে apply করা হয়েছে',
   rejected: 'Review করে বাতিল করা হয়েছে',
 } as const;
 
 export const CLIENT_EDIT_REQUEST_LABEL = {
-  pending: 'Waiting for approval',
-  approved: 'Approved: you can edit now',
+  pending: 'Waiting',
+  approved: 'Approved',
   declined: 'Not approved',
-  submitted: 'Your changes are waiting for review',
-  done: 'Your changes were accepted',
-  rejected: 'Your changes were not accepted',
+  submitted: 'Waiting for review',
+  done: 'Accepted',
+  rejected: 'Not accepted',
 } as const;
 
 /** Background colours of the owner's review marks (dark theme): added, removed, formatting changed. */
@@ -46,10 +46,6 @@ export const clientLoginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
-export const editRequestSchema = z.object({
-  message: z.string().trim().min(1, 'Please write what you would like to change.').max(4000),
-});
-
 export const decideEditRequestSchema = z.object({
   action: z.enum(['approve', 'decline', 'apply', 'reject']),
 });
@@ -59,7 +55,7 @@ export const changePasswordSchema = z.object({
   next: z.string().min(8, 'The new password needs at least 8 characters.').max(200),
 });
 
-/** The whole proposal a client may change once an edit request is approved (not the owner's status). */
+/** The whole proposal a client may edit and send for review (not the owner's own status). */
 export const clientProposalSchema = z.object({
   price: z.number().min(0).max(1e10).nullable(),
   currency: z.enum(CURRENCIES),
@@ -69,5 +65,12 @@ export const clientProposalSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'The deadline date is not valid.')
     .nullable(),
   content: z.string().max(1_000_000),
+  /** What they changed, in their words (optional). */
+  note: z
+    .string()
+    .trim()
+    .max(2000)
+    .optional()
+    .transform((value) => value || null),
 });
 export type ClientProposalInput = z.input<typeof clientProposalSchema>;

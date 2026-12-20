@@ -13,7 +13,6 @@ import {
   changePasswordSchema,
   clientProposalSchema,
   decideEditRequestSchema,
-  editRequestSchema,
 } from '../portal';
 
 /**
@@ -184,32 +183,20 @@ export async function getClientDeal(accountId: string, dealId: string) {
       updatedAt: deal.proposal.updatedAt.toISOString(),
     },
     editRequests: deal.editRequests.map((request) => ({ ...request, createdAt: request.createdAt.toISOString() })),
-    canEdit: deal.editRequests.some((request) => request.status === 'approved'),
+    // One edit waits for review at a time; the client can edit again once it is applied or rejected.
+    canEdit: !deal.editRequests.some((request) => request.status === 'submitted'),
   };
 }
 
-export async function createEditRequest(accountId: string, dealId: string, body: unknown) {
+/** The client's own visible deal with no edit already waiting for review, or an error. */
+async function editableDeal(accountId: string, dealId: string) {
   const deal = await db.deal.findFirst({
     where: visibleDeal(accountId, dealId),
-    select: { id: true, title: true, clientName: true, editRequests: { where: { status: { in: ['pending', 'approved', 'submitted'] } }, select: { id: true } } },
+    select: { id: true, title: true, clientName: true, editRequests: { where: { status: 'submitted' }, select: { id: true }, take: 1 } },
   });
   if (!deal) throw new HttpError(404, 'This proposal was not found.');
-  if (deal.editRequests.length) throw new HttpError(409, 'You already have an open edit request for this proposal.');
-  const { message } = editRequestSchema.parse(body);
-  await db.proposalEditRequest.create({ data: { dealId, message } });
-  await db.dealNote.create({ data: { dealId, text: `ক্লায়েন্ট proposal এডিট করার অনুমতি চাইলো: ${message}` } });
-  await notifyOwner(dealId, deal.title, deal.clientName, message);
-}
-
-async function approvedRequest(accountId: string, dealId: string) {
-  const deal = await db.deal.findFirst({
-    where: visibleDeal(accountId, dealId),
-    select: { id: true, editRequests: { where: { status: 'approved' }, select: { id: true }, take: 1 } },
-  });
-  if (!deal) throw new HttpError(404, 'This proposal was not found.');
-  const request = deal.editRequests[0];
-  if (!request) throw new HttpError(403, 'Editing needs an approved edit request.');
-  return request;
+  if (deal.editRequests.length) throw new HttpError(409, 'Your last changes are still waiting for review.');
+  return deal;
 }
 
 /** A proposal as the client proposed it, stored on the request until the owner reviews it. */
@@ -227,8 +214,8 @@ export type ProposedProposal = {
  * the request ("submitted") until the owner reviews and applies or rejects it.
  */
 export async function saveClientProposal(accountId: string, dealId: string, body: unknown) {
-  const request = await approvedRequest(accountId, dealId);
-  const { content, ...data } = clientProposalSchema.parse(body);
+  const deal = await editableDeal(accountId, dealId);
+  const { content, note, ...data } = clientProposalSchema.parse(body);
   // Only Quill's Delta is kept: the editor loads it back and renders it itself. Any HTML the
   // browser sent is dropped, so a client can never put markup into the owner's admin.
   let delta: unknown;
@@ -240,22 +227,17 @@ export async function saveClientProposal(accountId: string, dealId: string, body
   if (!delta || typeof delta !== 'object' || !Array.isArray((delta as { ops?: unknown }).ops))
     throw new HttpError(400, 'The proposal text could not be read. Reload the page and try again.');
   const proposed: ProposedProposal = { ...data, content: JSON.stringify({ v: 1, delta, html: '' }) };
-  const deal = await db.deal.findUniqueOrThrow({ where: { id: dealId }, select: { title: true, clientName: true } });
-  await db.$transaction(async (tx) => {
-    // Only an approved request moves on, so two saves at once can't both use one approval.
-    const { count } = await tx.proposalEditRequest.updateMany({
-      where: { id: request.id, status: 'approved' },
-      data: { status: 'submitted', proposed, submittedAt: new Date() },
-    });
-    if (!count) throw new HttpError(403, 'Editing needs an approved edit request.');
-    await tx.dealNote.create({ data: { dealId, text: 'ক্লায়েন্ট proposal এডিট করে পাঠালো। Review করে apply বা বাতিল করো।' } });
-  });
-  await notifyOwner(dealId, deal.title, deal.clientName, 'The client saved their edit. Review it, then apply or reject it.');
+  const message = note || 'Edited the proposal.';
+  await db.$transaction([
+    db.proposalEditRequest.create({ data: { dealId, message, status: 'submitted', proposed, submittedAt: new Date() } }),
+    db.dealNote.create({ data: { dealId, text: `ক্লায়েন্ট proposal এডিট করে review-এ পাঠালো${note ? `: ${note}` : '।'}` } }),
+  ]);
+  await notifyOwner(dealId, deal.title, deal.clientName, `${message}\n\nThe client edited the proposal and sent it for review. Apply or reject it in admin.`);
 }
 
-/** An image in the client's edit, uploaded like the owner's, only while an edit is approved. */
+/** An image in the client's edit, uploaded like the owner's, while they can edit. */
 export async function uploadClientImage(accountId: string, dealId: string, file: FormDataEntryValue | null) {
-  await approvedRequest(accountId, dealId);
+  await editableDeal(accountId, dealId);
   const image = await uploadImage(file);
   await db.media.update({ where: { id: image.id }, data: { dealId } });
   return image;
