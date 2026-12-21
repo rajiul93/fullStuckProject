@@ -25,6 +25,7 @@
     "project:ezybuss:sync": "node --conditions=react-server --import tsx scripts/sync-ezybuss-project.ts",
     "assets:ekboi": "node scripts/create-ekboi-thumbnail.mjs",
     "project:ekboi:sync": "node --conditions=react-server --import tsx scripts/sync-ekboi-project.ts",
+    "leads:import": "node --conditions=react-server --import tsx scripts/import-social-leads.ts",
     "project:prep:sync": "node --conditions=react-server --import tsx scripts/sync-prep-project.ts",
     "project:aplinto:sync": "node --conditions=react-server --import tsx scripts/sync-aplinto-project.ts"
   },

@@ -159,6 +159,8 @@ model Deal {
   portalInvitedAt DateTime?
   editRequests    ProposalEditRequest[]
   review          ClientReview?
+  /// The cold-outreach lead this deal was sent from, if any.
+  socialLead      SocialLead?
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt
 
@@ -190,6 +192,49 @@ model Proposal {
   status         ProposalStatus @default(draft)
   content        String         @default("")
   updatedAt      DateTime       @updatedAt
+}
+
+// ---------- Social media leads: businesses found for cold outreach, before any conversation ----------
+
+enum LeadPotential {
+  high
+  medium
+  low
+}
+
+/// new → messaged → replied, or not_interested.
+enum OutreachStatus {
+  new
+  messaged
+  replied
+  not_interested
+}
+
+/// A business found on social media. Once it answers, it is sent to the clients board as a deal.
+model SocialLead {
+  id         String         @id @default(cuid())
+  name       String
+  /// Cosmetics, Dress, Organic food, Herbal, …
+  niche      String
+  platform   String         @default("Facebook")
+  profileUrl String         @unique
+  phone      String?
+  whatsapp   String?
+  email      String?
+  /// As the page shows it, e.g. "10K".
+  followers  String?
+  area       String?
+  lastPost   String?
+  note       String?
+  potential  LeadPotential  @default(medium)
+  status     OutreachStatus @default(new)
+  /// Set when it was sent to Clients; empty again if that deal is deleted.
+  dealId     String?        @unique
+  deal       Deal?          @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([niche, status])
 }
 
 // ---------- Client portal: a client signs in at /client and sees only their own proposals ----------

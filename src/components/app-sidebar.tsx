@@ -7,6 +7,7 @@ import {
   BriefcaseBusiness,
   FolderKanban,
   Mail,
+  Megaphone,
   Settings2,
   WalletCards,
   ShieldCheck,
@@ -59,6 +60,7 @@ export function AppSidebar({
             {[
               { href: '/admin', label: 'Projects', Icon: FolderKanban },
               { href: '/admin/clients', label: 'Clients', Icon: BriefcaseBusiness },
+              { href: '/admin/social-leads', label: 'Social Media Leads', Icon: Megaphone },
               { href: '/admin/contact', label: 'Contact mail', Icon: Mail },
               { href: '/admin/money', label: 'হিসাব', Icon: WalletCards },
               { href: '/admin/settings', label: 'Settings', Icon: Settings2 },
