@@ -5,9 +5,12 @@ import './portfolio.css';
 import './admin.css';
 import { Toaster } from 'sonner';
 import Providers from '@/provider/providers';
+import { GtmNoscript } from '@/components/common-component/gtm-noscript';
+import { UNTRACKED_PATHS } from '@/lib/analytics';
 import { site, siteUrl } from '@/lib/site';
 
 // Google Tag Manager container (public ID, safe in the browser). Clarity and GA4 run through it.
+// It loads on public pages only: the head script skips UNTRACKED_PATHS.
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-5BLTDNW9';
 
 const manrope = Manrope({
@@ -71,7 +74,7 @@ export default function RootLayout({
         {GTM_ID && (
           <script
             dangerouslySetInnerHTML={{
-              __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+              __html: `if(!${UNTRACKED_PATHS}.test(location.pathname))(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id=${GTM_ID}'+dl;f.parentNode.insertBefore(j,f);
@@ -81,16 +84,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         )}
       </head>
       <body className={`${barlow.variable} ${manrope.variable} font-primary`}>
-        {GTM_ID && (
-          <noscript>
-            <iframe
-              src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
-              height="0"
-              width="0"
-              style={{ display: 'none', visibility: 'hidden' }}
-            />
-          </noscript>
-        )}
+        {GTM_ID && <GtmNoscript id={GTM_ID} />}
         <Providers>{children}</Providers>
         <Toaster position="top-right" richColors />
       </body>
