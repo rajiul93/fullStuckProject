@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
 import { db } from '../src/lib/server/db';
-import { socialLeadSchema, type Potential } from '../src/lib/social-leads';
+import { socialLeadSchema, type Platform, type Potential } from '../src/lib/social-leads';
 
 // pnpm leads:import <file.csv> <niche>. Leads whose page link is already saved are skipped, never changed.
 const [file, niche] = process.argv.slice(2);
@@ -25,7 +25,8 @@ const data = rows.map((row) => {
   return socialLeadSchema.parse({
     name: cell('পেজের নাম'),
     niche,
-    profileUrl: cell('Facebook লিংক'),
+    platform: (cell('Platform') || undefined) as Platform | undefined,
+    profileUrl: cell('লিংক') || cell('Facebook লিংক'),
     phone: cell('ফোন'),
     whatsapp: cell('WhatsApp'),
     email: cell('ইমেইল'),

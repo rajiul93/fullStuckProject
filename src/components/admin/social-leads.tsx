@@ -7,10 +7,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import {
   OUTREACH_LABEL,
   OUTREACH_STATUSES,
+  PLATFORMS,
   POTENTIAL_INFO,
   POTENTIALS,
   whatsappLink,
   type OutreachStatus,
+  type Platform,
   type Potential,
 } from '@/lib/social-leads';
 import { adminApi } from './api';
@@ -20,7 +22,7 @@ type Lead = {
   id: string;
   name: string;
   niche: string;
-  platform: string;
+  platform: Platform;
   profileUrl: string;
   phone: string | null;
   whatsapp: string | null;
@@ -37,7 +39,6 @@ type Lead = {
 const TEXT_FIELDS = [
   { key: 'name', label: 'পেজের নাম *', max: 120 },
   { key: 'niche', label: 'Niche *', max: 60, placeholder: 'যেমন: Cosmetics' },
-  { key: 'platform', label: 'Platform *', max: 60 },
   { key: 'profileUrl', label: 'পেজের লিংক *', max: 500, type: 'url' },
   { key: 'phone', label: 'ফোন', max: 40 },
   { key: 'whatsapp', label: 'WhatsApp', max: 40 },
@@ -46,7 +47,7 @@ const TEXT_FIELDS = [
   { key: 'area', label: 'এলাকা', max: 120 },
   { key: 'lastPost', label: 'সর্বশেষ পোস্ট', max: 80 },
 ] as const;
-type Fields = Record<(typeof TEXT_FIELDS)[number]['key'] | 'note', string> & { potential: Potential };
+type Fields = Record<(typeof TEXT_FIELDS)[number]['key'] | 'note', string> & { platform: Platform; potential: Potential };
 
 const toFields = (lead?: Lead): Fields => ({
   name: lead?.name ?? '',
@@ -91,6 +92,14 @@ function LeadForm({ lead, busy, onSubmit, onCancel }: { lead?: Lead; busy: boole
           </label>
         ))}
         <label className="block space-y-1.5">
+          <span className="text-sm font-medium">Platform</span>
+          <select value={fields.platform} onChange={set('platform')} className={fieldClass}>
+            {PLATFORMS.map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block space-y-1.5">
           <span className="text-sm font-medium">সম্ভাবনা</span>
           <select value={fields.potential} onChange={set('potential')} className={fieldClass}>
             {POTENTIALS.map((value) => (
@@ -116,6 +125,7 @@ export default function SocialLeads() {
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [platform, setPlatform] = useState<Platform | ''>('');
   const [niche, setNiche] = useState('');
   const [status, setStatus] = useState('');
   const [editing, setEditing] = useState<Lead | 'new' | null>(null);
@@ -137,11 +147,12 @@ export default function SocialLeads() {
     const q = query.trim().toLowerCase();
     return (leads ?? []).filter(
       (lead) =>
+        (!platform || lead.platform === platform) &&
         (!niche || lead.niche === niche) &&
         (!status || lead.status === status) &&
         (!q || [lead.name, lead.phone, lead.whatsapp, lead.email, lead.area].some((value) => value?.toLowerCase().includes(q))),
     );
-  }, [leads, query, niche, status]);
+  }, [leads, query, platform, niche, status]);
 
   /** Runs one change, with its message, and reloads the list. */
   async function run(key: string, action: () => Promise<unknown>, message: string) {
@@ -182,6 +193,20 @@ export default function SocialLeads() {
       </div>
 
       {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
+
+      <div role="group" aria-label="Platform" className="flex flex-wrap gap-2">
+        {(['', ...PLATFORMS] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={platform === value}
+            onClick={() => setPlatform(value)}
+            className={`rounded-full border px-3 py-1.5 text-sm ${platform === value ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:text-foreground'}`}
+          >
+            {value || 'সব'} <span className="text-xs opacity-70">{(leads ?? []).filter((lead) => !value || lead.platform === value).length}</span>
+          </button>
+        ))}
+      </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative w-full max-w-xs">
@@ -242,7 +267,7 @@ export default function SocialLeads() {
                     <td className="px-3 py-3">
                       <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${POTENTIAL_INFO[lead.potential].badge}`}>{POTENTIAL_INFO[lead.potential].label}</span>
                     </td>
-                    <td className="max-w-60 px-3 py-3 text-xs text-muted-foreground">
+                    <td className="max-w-60 break-words px-3 py-3 text-xs text-muted-foreground">
                       {lead.note}
                       {lead.lastPost && <span className="block">পোস্ট: {lead.lastPost}</span>}
                     </td>

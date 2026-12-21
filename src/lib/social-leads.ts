@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 /** Social media leads: businesses found for cold outreach. Shared by the server, the page and the import script. */
 
+/** Where a lead was found. "Other" also covers any older value outside this list. */
+export const PLATFORMS = ['Facebook', 'Instagram', 'TikTok', 'LinkedIn', 'Twitter', 'Other'] as const;
+export type Platform = (typeof PLATFORMS)[number];
+
 export const POTENTIALS = ['high', 'medium', 'low'] as const;
 export type Potential = (typeof POTENTIALS)[number];
 export const POTENTIAL_INFO: Record<Potential, { label: string; badge: string }> = {
@@ -30,7 +34,7 @@ const optionalText = (max: number) =>
 export const socialLeadSchema = z.object({
   name: z.string().trim().min(1, 'নাম দাও।').max(120),
   niche: z.string().trim().min(1, 'Niche দাও।').max(60),
-  platform: z.string().trim().min(1).max(60).default('Facebook'),
+  platform: z.enum(PLATFORMS).default('Facebook'),
   profileUrl: z.url({ protocol: /^https?$/, error: 'পেজের লিংক ঠিক নেই।' }).max(500),
   phone: optionalText(40),
   whatsapp: optionalText(40),
