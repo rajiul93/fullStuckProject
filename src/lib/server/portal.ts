@@ -8,7 +8,9 @@ import { savedContactSettings, transport } from './contact-settings';
 import { site, siteUrl } from '../site';
 import { inviteEmail, ownerNoticeEmail } from '../portal-email';
 import type { Currency } from '../deals';
+import { richTextPlain } from '../rich-text';
 import {
+  answersSchema,
   CLIENT_VISIBLE_STATUSES,
   changePasswordSchema,
   clientProposalSchema,
@@ -115,7 +117,7 @@ export async function inviteClient(dealId: string, mode: 'stage' | 'resend'): Pr
 }
 
 /** Tells the owner a client asked to edit. Best effort: the request is saved either way. */
-async function notifyOwner(dealId: string, title: string, clientName: string, message: string, kind: 'edit' | 'review' = 'edit') {
+async function notifyOwner(dealId: string, title: string, clientName: string, message: string, kind: 'edit' | 'review' | 'answer' = 'edit') {
   const settings = await savedContactSettings();
   if (!settings) return;
   const link = `${siteUrl()}/admin/clients/${dealId}`;
@@ -150,10 +152,12 @@ export async function listClientDeals(accountId: string) {
       status: true,
       proposal: { select: { price: true, currency: true, deadline: true, updatedAt: true } },
       review: { select: { rating: true, text: true, imageUrl: true } },
+      _count: { select: { inquiries: { where: { answer: null } } } },
     },
   });
-  return deals.map((deal) => ({
+  return deals.map(({ _count, ...deal }) => ({
     ...deal,
+    openQuestions: _count.inquiries,
     proposal: deal.proposal && {
       price: deal.proposal.price === null ? null : Number(deal.proposal.price),
       currency: deal.proposal.currency as Currency,
@@ -173,6 +177,7 @@ export async function getClientDeal(accountId: string, dealId: string) {
       status: true,
       proposal: { select: { price: true, currency: true, advancePercent: true, deadline: true, content: true, updatedAt: true } },
       editRequests: { orderBy: { createdAt: 'desc' }, select: { id: true, message: true, status: true, createdAt: true } },
+      inquiries: { orderBy: { createdAt: 'asc' }, select: { id: true, question: true, answer: true } },
     },
   });
   if (!deal) throw new HttpError(404, 'This proposal was not found.');
@@ -270,6 +275,27 @@ export async function saveClientReview(accountId: string, dealId: string, body: 
     data: { dealId, text: `ক্লায়েন্ট review ${deal.review ? 'বদলালো' : 'দিলো'}: ${'★'.repeat(data.rating)}${'☆'.repeat(5 - data.rating)} ${data.text}` },
   });
   await notifyOwner(dealId, deal.title, deal.clientName, `${'★'.repeat(data.rating)}${'☆'.repeat(5 - data.rating)} (${data.rating}/5)\n\n${data.text}`, 'review');
+}
+
+/**
+ * Saves the client's answers to the owner's questions, new or changed, and tells the owner once for
+ * all of them. A question deleted in the meantime is skipped.
+ */
+export async function answerInquiries(accountId: string, dealId: string, body: unknown) {
+  const deal = await db.deal.findFirst({
+    where: visibleDeal(accountId, dealId),
+    select: { id: true, title: true, clientName: true, inquiries: { select: { id: true, question: true, answer: true } } },
+  });
+  if (!deal) throw new HttpError(404, 'This proposal was not found.');
+  const { answers } = answersSchema.parse(body);
+  const changed = answers.flatMap(({ id, answer }) => {
+    const inquiry = deal.inquiries.find((item) => item.id === id);
+    return inquiry && inquiry.answer !== answer ? [{ id, answer, question: inquiry.question }] : [];
+  });
+  if (!changed.length) return;
+  const answeredAt = new Date();
+  await db.$transaction(changed.map(({ id, answer }) => db.inquiry.updateMany({ where: { id, dealId }, data: { answer, answeredAt } })));
+  await notifyOwner(dealId, deal.title, deal.clientName, changed.map(({ question, answer }) => `${richTextPlain(question)}\n→ ${richTextPlain(answer)}`).join('\n\n'), 'answer');
 }
 
 export async function changeClientPassword(accountId: string, body: unknown) {

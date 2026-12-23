@@ -9,6 +9,7 @@ import { CURRENCIES, money, type Currency } from '@/lib/deals';
 import { CLIENT_EDIT_REQUEST_LABEL, CLIENT_STATUS_LABEL } from '@/lib/portal';
 import type { getClientDeal } from '@/lib/server/portal';
 import { clientApi } from './api';
+import ClientQuestions from './client-questions';
 
 // Quill touches `document`, so it loads in the browser only.
 const ProposalEditor = dynamic(() => import('@/components/admin/proposal-editor'), {
@@ -208,6 +209,8 @@ export default function ClientProposal({ deal }: { deal: Deal }) {
           </p>
         )}
       </div>
+
+      {!editing && <ClientQuestions dealId={deal.id} inquiries={deal.inquiries} />}
 
       {editing ? (
         <EditProposal

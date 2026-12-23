@@ -158,6 +158,7 @@ model Deal {
   /// When the portal email went out: it is sent once, on the first move to the proposal step.
   portalInvitedAt DateTime?
   editRequests    ProposalEditRequest[]
+  inquiries       Inquiry[]
   review          ClientReview?
   /// The cold-outreach lead this deal was sent from, if any.
   socialLead      SocialLead?
@@ -284,6 +285,20 @@ model ProposalEditRequest {
   createdAt   DateTime          @default(now())
   decidedAt   DateTime?
   doneAt      DateTime?
+
+  @@index([dealId, createdAt])
+}
+
+/// Something the owner needs to know from the client. The client answers it in the portal and may
+/// change the answer later. Both are formatted text (see src/lib/rich-text.ts).
+model Inquiry {
+  id         String    @id @default(cuid())
+  dealId     String
+  deal       Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  question   String
+  answer     String?
+  answeredAt DateTime?
+  createdAt  DateTime  @default(now())
 
   @@index([dealId, createdAt])
 }

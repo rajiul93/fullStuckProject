@@ -7,6 +7,7 @@ import { inviteClient } from './portal';
 import { CLIENT_VISIBLE_STATUSES } from '../portal';
 import {
   dealSchema,
+  inquirySchema,
   noteSchema,
   OPEN_STATUSES,
   proposalSchema,
@@ -93,6 +94,7 @@ export async function getDeal(id: string) {
       proposal: true,
       clientAccount: { select: { email: true } },
       editRequests: { orderBy: { createdAt: 'desc' } },
+      inquiries: { orderBy: { createdAt: 'asc' } },
       review: true,
     },
   });
@@ -159,6 +161,18 @@ export async function addNote(dealId: string, body: unknown) {
 export async function deleteNote(dealId: string, noteId: string) {
   const { count } = await db.dealNote.deleteMany({ where: { id: noteId, dealId } });
   if (!count) throw new HttpError(404, 'নোটটা পাওয়া যায়নি।');
+}
+
+/** A question for the client, answered in their portal. */
+export async function addInquiry(dealId: string, body: unknown) {
+  await dealOr404(dealId);
+  const { question } = inquirySchema.parse(body);
+  return db.inquiry.create({ data: { dealId, question } });
+}
+
+export async function deleteInquiry(dealId: string, inquiryId: string) {
+  const { count } = await db.inquiry.deleteMany({ where: { id: inquiryId, dealId } });
+  if (!count) throw new HttpError(404, 'প্রশ্নটা পাওয়া যায়নি।');
 }
 
 export async function saveProposal(dealId: string, body: unknown) {

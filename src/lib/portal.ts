@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CURRENCIES, type DealStatus } from './deals';
+import { richText } from './rich-text';
 
 /**
  * Client portal (owner, 2026-12-20): a client signs in at /client and sees their own proposals.
@@ -82,3 +83,11 @@ export const reviewSchema = z.object({
   imageUrl: z.url().max(2000).nullable(),
 });
 export type ReviewInput = z.input<typeof reviewSchema>;
+
+/** The client's answers, sent together: only the ones they filled in or changed. */
+export const answersSchema = z.object({
+  answers: z
+    .array(z.object({ id: z.string().min(1).max(60), answer: richText(8000, 'Please write an answer.') }))
+    .min(1, 'Please answer at least one question.')
+    .max(100),
+});

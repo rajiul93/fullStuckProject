@@ -356,6 +356,18 @@
   padding: 0;
 }
 
+/* Short formatted text (Inquiry): a small box, and no sticky toolbar. */
+.admin-shell .rich-text .ql-toolbar.ql-snow {
+  position: static;
+  box-shadow: none;
+}
+.admin-shell .rich-text:not(.proposal-view) .ql-editor {
+  min-height: 5rem;
+}
+.admin-shell .rich-text .ql-editor a {
+  color: hsl(var(--primary));
+}
+
 /* Client login: a warm, hopeful glow (lime and emerald light rising over deep green) instead of
    plain black, with a faint dot grid. */
 .client-welcome {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { richText } from './rich-text';
 
 /**
  * Clients: one freelancer's leads and projects (owner, 2026-12-19). Shared by the server and the
@@ -92,6 +93,10 @@ export const statusSchema = z
 
 export const noteSchema = z.object({
   text: z.string().trim().min(1, 'কিছু লেখো।').max(4000),
+});
+
+export const inquirySchema = z.object({
+  question: richText(4000, 'প্রশ্নটা লেখো।'),
 });
 
 export const proposalSchema = z.object({

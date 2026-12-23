@@ -115,9 +115,9 @@ export function inviteEmail(input: {
   };
 }
 
-/** To the owner: a client sent an edit for review, or a review of the work. */
+/** To the owner: a client sent an edit for review, a review of the work, or answers to questions. */
 export function ownerNoticeEmail(input: {
-  kind?: 'edit' | 'review';
+  kind?: 'edit' | 'review' | 'answer';
   clientName: string;
   title: string;
   message: string;
@@ -132,7 +132,7 @@ export function ownerNoticeEmail(input: {
     <div style="margin:0 0 20px;padding:14px 16px;background:#f4faf6;border-left:4px solid ${LIME};border-radius:8px;white-space:pre-wrap">${escapeHtml(message)}</div>
     ${button(link, 'Open in admin')}`;
   return {
-    subject: kind === 'review' ? `New review: ${title}` : `Edit request: ${title}`,
+    subject: `${{ edit: 'Edit request', review: 'New review', answer: 'New answers' }[kind]}: ${title}`,
     html: layout({ preheader: `${clientName}: ${message}`.slice(0, 140), ownerName, siteUrl, body }),
     text: `${clientName} — ${title}\n\n${message}\n\nOpen in admin: ${link}`,
   };

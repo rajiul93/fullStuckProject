@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowLeft, Check, ExternalLink, Mail, MessageCircle, Pencil, Phone, Send, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink, Mail, MessageCircle, Phone, Send, SquarePen, Trash2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   CURRENCIES,
@@ -17,10 +17,12 @@ import {
   type DealInput,
   type DealStatus,
 } from '@/lib/deals';
-import { CHANGE_COLORS, EDIT_REQUEST_LABEL } from '@/lib/portal';
+import { CHANGE_COLORS, CLIENT_VISIBLE_STATUSES, EDIT_REQUEST_LABEL } from '@/lib/portal';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { adminApi, inviteNotice } from './api';
 import AdminThumb from './admin-thumb';
 import { DealForm, fieldClass, type DealFields } from './deal-form';
+import { InquirySection, type Inquiry } from './inquiry-section';
 
 // Quill touches `document`, so it loads in the browser only.
 const ProposalEditor = dynamic(() => import('./proposal-editor'), {
@@ -65,6 +67,7 @@ type Deal = {
   clientAccount: { email: string } | null;
   portalInvitedAt: string | null;
   editRequests: EditRequest[];
+  inquiries: Inquiry[];
   review: { rating: number; text: string; imageUrl: string | null; updatedAt: string } | null;
 };
 
@@ -526,6 +529,14 @@ export default function DealDetail({ id }: { id: string }) {
               {deal.clientName}
               {deal.company ? ` · ${deal.company}` : ''}
               {deal.source ? ` · ${deal.source}` : ''}
+              {deal.clientPhone && (
+                <>
+                  {' · '}
+                  <a href={whatsapp(deal.clientPhone)} target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
+                    WhatsApp
+                  </a>
+                </>
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -555,52 +566,89 @@ export default function DealDetail({ id }: { id: string }) {
       {/* A client's edit waiting for review comes first, full width, so it is not missed. */}
       {review && <ReviewPanel deal={deal} request={review} busy={busy} run={run} />}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-        <div className="space-y-6">
-          <section className="space-y-3 rounded-xl border border-border bg-card p-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">ক্লায়েন্ট</h2>
-              <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-                <Pencil size={13} /> বদলাও
-              </button>
-            </div>
-            <dl className="space-y-1.5 text-sm">
-              <div>
-                <dt className="sr-only">নাম</dt>
-                <dd className="font-medium">{deal.clientName}</dd>
+      {/* One thing at a time. A written proposal rarely changes, so the page then opens on Inquiry. */}
+      <Tabs
+        defaultValue={deal.proposal?.content ? 'inquiry' : 'proposal'}
+        orientation="vertical"
+        className="grid items-start gap-4 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6"
+      >
+        {/* On the left; a phone has no room for a side column, so there they are a row. */}
+        <TabsList className="h-auto max-w-full justify-start overflow-x-auto md:sticky md:top-4 md:flex-col md:items-stretch md:gap-1 md:border md:border-border md:bg-card md:p-2">
+          {[
+            { value: 'inquiry', label: 'Inquiry', count: deal.inquiries.filter((item) => !item.answer).length },
+            { value: 'proposal', label: 'Proposal' },
+            { value: 'timeline', label: 'টাইমলাইন' },
+            { value: 'client', label: 'ক্লায়েন্ট', count: deal.editRequests.filter((request) => request.status === 'pending').length },
+          ].map(({ value, label, count }) => (
+            <TabsTrigger key={value} value={value} className="gap-1.5 px-4 py-1.5 md:justify-between md:px-3 md:py-2 md:data-[state=active]:bg-primary/10 md:data-[state=active]:text-primary">
+              {label}
+              {!!count && <span className="rounded-full bg-amber-400/20 px-1.5 text-xs text-amber-400">{count}</span>}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        <TabsContent value="inquiry" className="mt-0 min-w-0">
+          <InquirySection dealId={id} inquiries={deal.inquiries} clientCanSee={CLIENT_VISIBLE_STATUSES.includes(deal.status)} busy={busy} run={run} />
+        </TabsContent>
+
+        {/* Stays mounted, so unsaved writing survives a look at another tab. */}
+        <TabsContent value="proposal" forceMount className="mt-0 min-w-0 data-[state=inactive]:hidden">
+          {/* An applied client edit reloads the editor with their version. */}
+          <ProposalSection key={deal.editRequests.filter((request) => request.status === 'done').length} deal={deal} />
+        </TabsContent>
+
+        <TabsContent value="client" className="mt-0 min-w-0 space-y-6">
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <section className="space-y-3 rounded-xl border border-border bg-card p-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold">ক্লায়েন্ট</h2>
+                <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:border-primary hover:text-primary">
+                  <SquarePen size={13} /> বদলাও
+                </button>
               </div>
-              {deal.clientEmail ? (
-                <dd>
-                  <a href={`mailto:${deal.clientEmail}`} className="inline-flex items-center gap-1.5 hover:underline">
-                    <Mail size={14} /> {deal.clientEmail}
-                  </a>
-                </dd>
-              ) : (
-                <dd>
-                  <QuickContact type="email" label="ক্লায়েন্টের ইমেইল" placeholder="ইমেইল যোগ করো" busy={busy} onSave={(value) => saveContact({ clientEmail: value })} />
-                </dd>
-              )}
-              {deal.clientPhone ? (
-                <dd className="flex flex-wrap gap-3">
-                  <a href={`tel:${deal.clientPhone}`} className="inline-flex items-center gap-1.5 hover:underline">
-                    <Phone size={14} /> {deal.clientPhone}
-                  </a>
-                  <a href={whatsapp(deal.clientPhone)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-emerald-400 hover:underline">
-                    <MessageCircle size={14} /> WhatsApp
-                  </a>
-                </dd>
-              ) : (
-                <dd>
-                  <QuickContact type="tel" label="ক্লায়েন্টের ফোন" placeholder="ফোন / WhatsApp নম্বর যোগ করো" busy={busy} onSave={(value) => saveContact({ clientPhone: value })} />
-                </dd>
-              )}
-              {deal.budget && <dd className="text-muted-foreground">আনুমানিক বাজেট: {deal.budget}</dd>}
-              {deal.summary && <dd className="whitespace-pre-wrap pt-1 text-muted-foreground">{deal.summary}</dd>}
-            </dl>
-          </section>
+              <dl className="space-y-1.5 text-sm">
+                <div>
+                  <dt className="sr-only">নাম</dt>
+                  <dd className="font-medium">{deal.clientName}</dd>
+                </div>
+                {deal.clientEmail ? (
+                  <dd>
+                    <a href={`mailto:${deal.clientEmail}`} className="inline-flex items-center gap-1.5 hover:underline">
+                      <Mail size={14} /> {deal.clientEmail}
+                    </a>
+                  </dd>
+                ) : (
+                  <dd>
+                    <QuickContact type="email" label="ক্লায়েন্টের ইমেইল" placeholder="ইমেইল যোগ করো" busy={busy} onSave={(value) => saveContact({ clientEmail: value })} />
+                  </dd>
+                )}
+                {deal.clientPhone ? (
+                  <dd className="flex flex-wrap gap-3">
+                    <a href={`tel:${deal.clientPhone}`} className="inline-flex items-center gap-1.5 hover:underline">
+                      <Phone size={14} /> {deal.clientPhone}
+                    </a>
+                    <a href={whatsapp(deal.clientPhone)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-emerald-400 hover:underline">
+                      <MessageCircle size={14} /> WhatsApp
+                    </a>
+                  </dd>
+                ) : (
+                  <dd>
+                    <QuickContact type="tel" label="ক্লায়েন্টের ফোন" placeholder="ফোন / WhatsApp নম্বর যোগ করো" busy={busy} onSave={(value) => saveContact({ clientPhone: value })} />
+                  </dd>
+                )}
+                {deal.budget && <dd className="text-muted-foreground">আনুমানিক বাজেট: {deal.budget}</dd>}
+                {deal.summary && <dd className="whitespace-pre-wrap pt-1 text-muted-foreground">{deal.summary}</dd>}
+              </dl>
+            </section>
 
-          <PortalSection deal={deal} busy={busy} run={run} />
+            <PortalSection deal={deal} busy={busy} run={run} />
+          </div>
+          <button type="button" onClick={() => setConfirmDelete(true)} className="inline-flex items-center gap-1.5 text-sm text-rose-400 hover:underline">
+            <Trash2 size={14} /> এই কাজটা পুরো মুছে ফেলো
+          </button>
+        </TabsContent>
 
+        <TabsContent value="timeline" className="mt-0 min-w-0">
           <section className="space-y-3 rounded-xl border border-border bg-card p-4">
             <h2 className="font-semibold">টাইমলাইন</h2>
             <form
@@ -635,15 +683,8 @@ export default function DealDetail({ id }: { id: string }) {
               ))}
             </ol>
           </section>
-
-          <button type="button" onClick={() => setConfirmDelete(true)} className="inline-flex items-center gap-1.5 text-sm text-rose-400 hover:underline">
-            <Trash2 size={14} /> এই কাজটা পুরো মুছে ফেলো
-          </button>
-        </div>
-
-        {/* An applied client edit reloads the editor with their version. */}
-        <ProposalSection key={deal.editRequests.filter((request) => request.status === 'done').length} deal={deal} />
-      </div>
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent className="admin-root dark max-h-[90vh] overflow-y-auto sm:max-w-xl">

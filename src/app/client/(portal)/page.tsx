@@ -29,7 +29,14 @@ export default async function ClientHome() {
                 <ReviewButton dealId={deal.id} title={deal.title} review={deal.review} />
               </div>
               <Link href={`/client/proposals/${deal.id}`} className="group flex flex-1 flex-col justify-between gap-4">
-                <p className="line-clamp-2 font-semibold break-words group-hover:underline">{deal.title}</p>
+                <div className="space-y-1.5">
+                  <p className="line-clamp-2 font-semibold break-words group-hover:underline">{deal.title}</p>
+                  {deal.openQuestions > 0 && (
+                    <p className="text-xs font-medium text-amber-400">
+                      {deal.openQuestions} {deal.openQuestions === 1 ? 'question needs' : 'questions need'} your answer
+                    </p>
+                  )}
+                </div>
                 <div className="space-y-1 text-sm">
                   <p className="text-lg font-semibold">{deal.proposal?.price != null ? money(deal.proposal.price, deal.proposal.currency) : '—'}</p>
                   <p className="text-muted-foreground">
