@@ -524,7 +524,18 @@ export default function DealDetail({ id }: { id: string }) {
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-3xl font-bold break-words">{deal.title}</h1>
+            <div className="flex items-start gap-3">
+              <h1 className="min-w-0 text-3xl font-bold break-words">{deal.title}</h1>
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                aria-label="নাম আর তথ্য বদলাও"
+                title="বদলাও"
+                className="mt-0.5 shrink-0 rounded-lg border border-border p-2 hover:border-primary hover:text-primary"
+              >
+                <SquarePen size={16} />
+              </button>
+            </div>
             <p className="text-sm text-muted-foreground">
               {deal.clientName}
               {deal.company ? ` · ${deal.company}` : ''}

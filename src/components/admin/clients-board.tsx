@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { CalendarClock, MessageSquareText, Plus, Search } from 'lucide-react';
+import { CalendarClock, GripVertical, MessageSquareText, Plus, Search } from 'lucide-react';
 import {
   DndContext,
   KeyboardSensor,
@@ -44,7 +44,7 @@ type Board = {
 const shortDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 function DealCard({ deal }: { deal: BoardDeal }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: deal.id });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({ id: deal.id });
   const today = new Date().toISOString().slice(0, 10);
   const late = deal.proposal?.deadline && deal.proposal.deadline < today && (deal.status === 'confirmed' || deal.status === 'in_progress');
   return (
@@ -52,12 +52,24 @@ function DealCard({ deal }: { deal: BoardDeal }) {
       ref={setNodeRef}
       style={transform ? { transform: `translate(${transform.x}px, ${transform.y}px)` } : undefined}
       className={`rounded-lg border border-l-4 border-border bg-background p-3 shadow-sm ${STATUS_INFO[deal.status].card} ${isDragging ? 'z-10 opacity-80 ring-2 ring-primary' : ''}`}
-      {...attributes}
       {...listeners}
     >
-      <Link href={`/admin/clients/${deal.id}`} className="block font-medium leading-snug hover:underline" onPointerDown={(e) => e.stopPropagation()}>
-        {deal.title}
-      </Link>
+      <div className="flex items-start justify-between gap-2">
+        <Link href={`/admin/clients/${deal.id}`} className="min-w-0 break-words font-medium leading-snug hover:underline" onPointerDown={(e) => e.stopPropagation()}>
+          {deal.title}
+        </Link>
+        {/* The mouse can drag any empty part of the card; touch and keyboard use this grip. */}
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          {...attributes}
+          aria-label={`${deal.title}: অন্য ধাপে নাও`}
+          title="ধরে টেনে অন্য ধাপে নাও"
+          className={`-mr-1 -mt-1 shrink-0 touch-none rounded-md border border-border p-1.5 text-muted-foreground hover:border-primary hover:text-primary ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+        >
+          <GripVertical size={16} />
+        </button>
+      </div>
       <p className="mt-1 truncate text-xs text-muted-foreground">
         {deal.clientName}
         {deal.company ? ` · ${deal.company}` : ''}
