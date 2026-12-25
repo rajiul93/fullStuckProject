@@ -3,6 +3,11 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   productionBrowserSourceMaps: true,
+  experimental: {
+    // Put the CSS in the page itself. Clarity replays a recording by requesting the original CSS
+    // file, whose hashed name is gone (404) after a later deploy, so old recordings lost their styles.
+    inlineCss: true,
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
     // Uploads live on Cloudflare R2: images.rajiulrayhan.com (the bucket's custom domain, since
