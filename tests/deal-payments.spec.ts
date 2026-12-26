@@ -15,6 +15,8 @@ test('a client payment becomes income in the money book', async ({ page, baseURL
   const date = todayInDhaka();
   const book = async () => (await page.request.get(`/api/admin/finance?date=${date}`)).json();
   await page.request.post('/api/admin/finance/categories', { headers, data: { starter: true } });
+  // An empty day first: saving it again below must not change the starting income.
+  await page.request.put('/api/admin/finance/day', { headers, data: { date, note: '', values: [] } });
   const start = await book();
   const income = () => book().then((data) => data.summary.totals.income.in - start.summary.totals.income.in);
 

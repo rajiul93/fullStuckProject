@@ -38,6 +38,8 @@ const shiftMonth = (date: string, months: number) => {
   d.setUTCMonth(d.getUTCMonth() + months);
   return d.toISOString().slice(0, 10);
 };
+// Repaid has its own colour: on a phone the calendar shows colours without words.
+const REPAID_TEXT = 'text-violet-300';
 const bnNumber = (n: number) => n.toLocaleString('bn-BD');
 // Bangladesh weeks start on Saturday.
 const WEEKDAYS = ['শনি', 'রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র'];
@@ -240,7 +242,7 @@ export default function MoneyBook() {
             {[
               { label: `${monthName(book.month)}-এর আয়`, value: s.totals.income.in, text: KIND_INFO.income.text },
               { label: 'এই মাসের খরচ', value: s.totals.expense.in, text: KIND_INFO.expense.text },
-              { label: 'এই মাসে দেনা শোধ', value: s.totals.debt.out, text: KIND_INFO.debt.text },
+              { label: 'এই মাসে দেনা শোধ', value: s.totals.debt.out, text: REPAID_TEXT },
               // Borrowed money is not counted here: it is owed, shown under দেনা.
               { label: 'জমা (আয় − খরচ − দেনা শোধ)', value: s.saved, text: s.saved < 0 ? 'text-rose-300' : KIND_INFO.saving.text },
             ].map((card) => (
@@ -430,13 +432,14 @@ function MonthCalendar({ month, days, selected, today, onPick }: { month: string
   const cells = [...Array.from({ length: lead }, () => null), ...Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)];
 
   return (
-    <div className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-2 sm:p-3">
+    <div className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-1 sm:p-3">
       <div className="grid grid-cols-7 gap-1 pb-1 text-center text-[13px] text-muted-foreground">
         {WEEKDAYS.map((name) => (
           <span key={name}>{name}</span>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-7 gap-1">
+      {/* A row is never shorter than its fullest day, so no line is cut off; a tall month scrolls. */}
+      <div className="grid min-h-0 flex-1 auto-rows-[minmax(min-content,1fr)] grid-cols-7 gap-0.5 overflow-y-auto sm:gap-1">
         {cells.map((day, index) => {
           if (!day) return <span key={`blank-${index}`} />;
           const row = byDay[day];
@@ -448,32 +451,37 @@ function MonthCalendar({ month, days, selected, today, onPick }: { month: string
               disabled={future}
               onClick={() => onPick(day)}
               aria-label={`${shortDay(day)}${row?.expense ? `, খরচ ${taka(row.expense)}` : ''}${row?.income ? `, আয় ${taka(row.income)}` : ''}${row?.borrowed ? `, ধার ${taka(row.borrowed)}` : ''}${row?.repaid ? `, শোধ ${taka(row.repaid)}` : ''}`}
-              className={`flex min-h-24 min-w-0 flex-col items-stretch gap-0.5 overflow-hidden rounded-lg border p-1 text-left text-sm font-medium leading-tight tabular-nums transition-colors hover:border-primary hover:bg-muted disabled:pointer-events-none disabled:opacity-35 sm:p-1.5 sm:text-base ${
+              className={`flex min-h-20 min-w-0 flex-col items-stretch gap-0.5 rounded-lg border px-0.5 py-1 text-left text-sm font-medium leading-tight tabular-nums transition-colors hover:border-primary hover:bg-muted disabled:pointer-events-none disabled:opacity-35 sm:p-1.5 sm:text-base ${
                 day === today ? 'border-primary' : 'border-border'
               } ${day === selected ? 'bg-muted' : ''}`}
             >
-              <span className={`text-base font-bold sm:text-lg ${day === today ? 'text-primary' : ''}`}>{bnNumber(Number(day.slice(8)))}</span>
+              <span className={`text-base font-bold leading-tight sm:text-lg sm:leading-tight ${day === today ? 'text-primary' : ''}`}>{bnNumber(Number(day.slice(8)))}</span>
               {row?.expense ? <Amount label="খরচ" value={row.expense} tone={KIND_INFO.expense.text} /> : null}
               {row?.income ? <Amount label="আয়" value={row.income} tone={KIND_INFO.income.text} /> : null}
               {row?.borrowed ? <Amount label="ধার" value={row.borrowed} tone={KIND_INFO.debt.text} /> : null}
-              {row?.repaid ? <Amount label="শোধ" value={row.repaid} tone={KIND_INFO.debt.text} /> : null}
+              {row?.repaid ? <Amount label="শোধ" value={row.repaid} tone={REPAID_TEXT} /> : null}
             </button>
           );
         })}
       </div>
       <p className="pt-2 text-[13px] text-muted-foreground">
-        প্রতি দিনে মোট কত <span className={KIND_INFO.expense.text}>খরচ</span> আর <span className={KIND_INFO.income.text}>আয়</span> হলো, কত <span className={KIND_INFO.debt.text}>ধার</span> নিলে আর কত <span className={KIND_INFO.debt.text}>শোধ</span> দিলে · কোনো দিনে ক্লিক করলে সেই দিনের হিসাব খুলবে
+        প্রতি দিনে মোট কত <span className={KIND_INFO.expense.text}>খরচ</span> আর <span className={KIND_INFO.income.text}>আয়</span> হলো, কত <span className={KIND_INFO.debt.text}>ধার</span> নিলে আর কত <span className={REPAID_TEXT}>শোধ</span> দিলে · কোনো দিনে ক্লিক করলে সেই দিনের হিসাব খুলবে
       </p>
     </div>
   );
 }
 
-/** One line in a calendar day: the word small, the amount big. */
+/**
+ * One line in a calendar day: the word small, the amount big. A phone's day is too narrow for both,
+ * so there the colour alone says which it is (owner, 2026-12-26); the line under the calendar is the key.
+ */
 function Amount({ label, value, tone }: { label: string; value: number; tone: string }) {
+  const text = taka(value);
   return (
     <span className={`flex min-w-0 items-baseline gap-1 ${tone}`}>
-      <span className="shrink-0 text-[10px] font-normal opacity-80">{label}</span>
-      <span className="truncate text-xs font-bold md:text-sm xl:text-base">{taka(value)}</span>
+      <span className="hidden shrink-0 text-[10px] font-normal opacity-80 sm:inline">{label}</span>
+      <span className={`truncate font-bold leading-tight tracking-tight sm:hidden ${text.length > 8 ? 'text-[8px]' : text.length > 7 ? 'text-[9px]' : 'text-[11px]'}`}>{text.slice(1)}</span>
+      <span className="hidden truncate text-xs font-bold leading-tight sm:inline md:text-sm md:leading-tight xl:text-base xl:leading-tight">{text}</span>
     </span>
   );
 }
