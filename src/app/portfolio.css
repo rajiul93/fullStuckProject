@@ -97,7 +97,8 @@ html:has(.portfolio) {
 .portfolio-modal h2 {
   letter-spacing: -0.045em;
 }
-.portfolio h2 {
+.portfolio h2,
+.portfolio-section-heading h1 {
   font-size: clamp(1.85rem, 3.1vw, 2.65rem);
   line-height: 1.13;
   font-weight: 800;
@@ -2368,4 +2369,97 @@ html:has(.portfolio) {
 }
 .blog-body .ql-indent-8 {
   margin-left: 12.8em;
+}
+
+/* My Thinking: /my-thinking. Full-width cards: the title on the left, the text on the right. */
+.thinking-intro {
+  max-width: 640px;
+  margin-bottom: 34px;
+  color: var(--p-muted);
+  font-size: 16px;
+  line-height: 1.8;
+}
+.thinking-list {
+  display: grid;
+  gap: 22px;
+}
+.thinking-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+  gap: 48px;
+  scroll-margin-top: 100px;
+  border: 1px solid #2b3b43;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #141f25, #111a1f);
+  padding: 38px 40px;
+  transition: border-color 0.25s;
+}
+.thinking-card:hover {
+  border-color: #47606b;
+}
+.thinking-card > header > svg {
+  margin-bottom: 20px;
+  color: var(--p-lime);
+}
+.thinking-card h2 {
+  margin-top: 10px;
+  font-size: 28px;
+}
+.thinking-card p,
+.thinking-card li {
+  color: var(--p-muted);
+  font-size: 15px;
+  line-height: 1.75;
+}
+.thinking-card > header > h2 + p {
+  margin-top: 12px;
+  color: #c9d5da;
+  font-size: 16px;
+}
+.thinking-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px 36px;
+}
+.thinking-sections h3 {
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.thinking-sections p + p {
+  margin-top: 10px;
+}
+.thinking-sections ul {
+  display: grid;
+  gap: 6px;
+  list-style: disc;
+  padding-left: 18px;
+}
+.thinking-sections li::marker {
+  color: var(--p-lime);
+}
+@media (max-width: 1000px) {
+  .thinking-card {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+@media (max-width: 640px) {
+  .thinking-intro {
+    text-align: center;
+  }
+  /* Phones centre section labels; inside a card the text is on the left. */
+  .thinking-card .portfolio-eyebrow {
+    justify-content: flex-start;
+  }
+  .thinking-card .portfolio-eyebrow::before {
+    display: none;
+  }
+  .thinking-card {
+    padding: 26px 20px;
+  }
+  .thinking-sections {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
 }

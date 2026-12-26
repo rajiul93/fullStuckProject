@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { siteUrl } from '@/lib/site';
 import { listPosts } from '@/lib/server/blogs';
+import { thinkingUpdated } from '@/content/thinking';
 
 export const revalidate = 300;
 
@@ -34,6 +35,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     })),
+    {
+      url: `${base}/my-thinking`,
+      lastModified: new Date(thinkingUpdated),
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
     {
       url: `${base}/contact`,
       lastModified: now,

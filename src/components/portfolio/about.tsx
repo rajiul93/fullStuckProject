@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {
   ArrowUpRight,
   Code2,
@@ -64,12 +65,12 @@ export function AboutSection() {
             TypeScript. Because I understand the Node.js, Express and MongoDB
             side too, the UIs I build fit cleanly with the APIs behind them.
           </p>
-          <a
-            href="/resume?templete=frontend-cv"
+          <Link
+            href="/my-thinking"
             className="portfolio-button button-secondary button-small"
           >
             More about me <ArrowUpRight size={15} />
-          </a>
+          </Link>
         </div>
         <div className="expertise-wrap">
           <Eyebrow>My expertise</Eyebrow>
