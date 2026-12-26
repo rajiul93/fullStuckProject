@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
     // file, whose hashed name is gone (404) after a later deploy, so old recordings lost their styles.
     inlineCss: true,
   },
+  // The singular address people type.
+  redirects: async () => [
+    { source: '/blog', destination: '/blogs', permanent: true },
+    { source: '/blog/:slug', destination: '/blogs/:slug', permanent: true },
+  ],
   images: {
     formats: ['image/avif', 'image/webp'],
     // Uploads live on Cloudflare R2: images.rajiulrayhan.com (the bucket's custom domain, since

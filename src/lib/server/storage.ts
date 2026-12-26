@@ -86,6 +86,8 @@ export async function removeUnusedMedia(id: string) {
         );
       if (media.dealId)
         throw new HttpError(409, 'This image is used in a client proposal.');
+      if (media.blogPostId)
+        throw new HttpError(409, 'This image is used in a blog post.');
       if (media.key && media.storageConfig) {
         await storageClient(media.storageConfig).send(
           new DeleteObjectCommand({

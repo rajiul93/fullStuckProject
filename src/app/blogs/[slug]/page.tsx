@@ -1,110 +1,90 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
-import { Fragment, type ReactNode } from 'react';
+import { cache } from 'react';
 import { PortfolioShell } from '@/components/portfolio/shell';
 import { Eyebrow } from '@/components/portfolio/section-heading';
-import {
-  blogPosts,
-  getBlogPost,
-  type BlogBlock,
-  type BlogPost,
-} from '@/components/portfolio/blog-data';
+import { htmlText } from '@/lib/blog';
+import { getPost, listPosts } from '@/lib/server/blogs';
 import { site, siteUrl } from '@/lib/site';
 
 type Params = { params: Promise<{ slug: string }> };
 
-export const dynamicParams = false;
+// Cached; saving a post in the admin panel refreshes it immediately.
+export const revalidate = 300;
 
-export function generateStaticParams() {
-  return blogPosts.map((post) => ({ slug: post.slug }));
+// Posts known at build time; later ones are made on their first visit.
+export async function generateStaticParams() {
+  const posts = await listPosts().catch(() => []);
+  return posts.filter((post) => /^[\w-]+$/.test(post.slug)).map((post) => ({ slug: post.slug }));
 }
 
+// Next gives a Bengali address still encoded.
+const findPost = cache(async (param: string) => {
+  try {
+    return await getPost(decodeURIComponent(param));
+  } catch (error) {
+    if (error instanceof URIError) return null;
+    throw error;
+  }
+});
+type Post = NonNullable<Awaited<ReturnType<typeof getPost>>>;
+const postPath = (post: Post) => `/blogs/${encodeURIComponent(post.slug)}`;
+const pageTitle = (post: Post) => post.seo.title ?? `${post.title} — Rajiul Rayhan`;
+
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const post = getBlogPost((await params).slug);
+  const post = await findPost((await params).slug);
   if (!post) return {};
-  const path = `/blogs/${post.slug}`;
+  const path = postPath(post);
+  const title = pageTitle(post);
   return {
-    title: { absolute: post.seoTitle },
-    description: post.description,
-    keywords: post.keywords,
+    title: { absolute: title },
+    description: post.summary,
+    keywords: post.seo.keywords,
     authors: [{ name: site.name, url: siteUrl() }],
     alternates: { canonical: path },
     openGraph: {
       type: 'article',
       url: path,
-      title: post.seoTitle,
-      description: post.description,
-      publishedTime: post.published,
+      title,
+      description: post.summary,
+      publishedTime: post.publishedAt.toISOString(),
+      modifiedTime: post.updatedAt.toISOString(),
       authors: [site.name],
       images: [post.image],
     },
     twitter: {
-      title: post.seoTitle,
-      description: post.description,
+      title,
+      description: post.summary,
       images: [post.image],
     },
   };
 }
 
-/** Renders **bold** and `code` inside a plain string. */
-function inline(text: string): ReactNode {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**'))
-      return <strong key={i}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith('`') && part.endsWith('`'))
-      return <code key={i}>{part.slice(1, -1)}</code>;
-    return <Fragment key={i}>{part}</Fragment>;
-  });
+/** Question and answer pairs under a "Frequently asked questions" heading, for Google. */
+function faqs(html: string) {
+  const section = html.split(/<h2[^>]*>\s*Frequently asked questions\s*<\/h2>/i)[1]?.split('<h2')[0] ?? '';
+  return [...section.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/g)].map(([, q, a]) => ({ q: htmlText(q), a: htmlText(a) }));
 }
 
-function Block({ block }: { block: BlogBlock }) {
-  switch (block.type) {
-    case 'p':
-      return <p>{inline(block.text)}</p>;
-    case 'ul':
-      return (
-        <ul>
-          {block.items.map((item) => (
-            <li key={item}>{inline(item)}</li>
-          ))}
-        </ul>
-      );
-    case 'ol':
-      return (
-        <ol>
-          {block.items.map((item) => (
-            <li key={item}>{inline(item)}</li>
-          ))}
-        </ol>
-      );
-    case 'code':
-      return (
-        <pre>
-          <code>{block.code}</code>
-        </pre>
-      );
-  }
-}
-
-function structuredData(post: BlogPost) {
+function structuredData(post: Post) {
   const url = siteUrl();
-  const pageUrl = `${url}/blogs/${post.slug}`;
+  const pageUrl = `${url}${postPath(post)}`;
+  const questions = faqs(post.html);
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'BlogPosting',
         '@id': `${pageUrl}#article`,
-        headline: post.seoTitle,
-        description: post.description,
+        headline: pageTitle(post),
+        description: post.summary,
         url: pageUrl,
-        image: `${url}${post.image}`,
-        datePublished: post.published,
-        dateModified: post.published,
-        inLanguage: 'en',
-        keywords: post.keywords.join(', '),
+        image: new URL(post.image, url).href,
+        datePublished: post.publishedAt.toISOString(),
+        dateModified: post.updatedAt.toISOString(),
+        keywords: post.seo.keywords?.join(', '),
         author: { '@id': `${url}/#person` },
         publisher: { '@id': `${url}/#person` },
         mainEntityOfPage: pageUrl,
@@ -126,14 +106,18 @@ function structuredData(post: BlogPost) {
           { '@type': 'ListItem', position: 3, name: post.title, item: pageUrl },
         ],
       },
-      {
-        '@type': 'FAQPage',
-        mainEntity: post.faqs.map(({ q, a }) => ({
-          '@type': 'Question',
-          name: q,
-          acceptedAnswer: { '@type': 'Answer', text: a },
-        })),
-      },
+      ...(questions.length
+        ? [
+            {
+              '@type': 'FAQPage',
+              mainEntity: questions.map(({ q, a }) => ({
+                '@type': 'Question',
+                name: q,
+                acceptedAnswer: { '@type': 'Answer', text: a },
+              })),
+            },
+          ]
+        : []),
     ],
   };
 }
@@ -142,12 +126,16 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
+  timeZone: 'Asia/Dhaka',
 });
 
 export default async function BlogPostPage({ params }: Params) {
-  const post = getBlogPost((await params).slug);
+  const { slug } = await params;
+  const post = await findPost(slug);
   if (!post) notFound();
-  const others = blogPosts.filter((p) => p.slug !== post.slug);
+  // An address from before the title changed.
+  if (post.slug !== decodeURIComponent(slug)) permanentRedirect(postPath(post));
+  const others = (await listPosts(9)).filter((p) => p.slug !== post.slug).slice(0, 8);
 
   return (
     <PortfolioShell>
@@ -163,45 +151,26 @@ export default async function BlogPostPage({ params }: Params) {
             <Link href="/blogs" className="portfolio-text-link blog-back-link">
               <ArrowLeft size={15} /> All articles
             </Link>
-            <Eyebrow>{post.category}</Eyebrow>
-            <h1>{post.seoTitle.replace(/ — Rajiul Rayhan$/, '')}</h1>
+            <Eyebrow>{post.seo.category ?? 'Blog'}</Eyebrow>
+            <h1>{pageTitle(post).replace(/ — Rajiul Rayhan$/, '')}</h1>
             <p className="blog-byline">
               By <Link href="/">Rajiul Rayhan</Link> ·{' '}
-              <time dateTime={post.published}>
-                {dateFormat.format(new Date(post.published))}
+              <time dateTime={post.publishedAt.toISOString()}>
+                {dateFormat.format(post.publishedAt)}
               </time>
             </p>
-            <p className="seo-lead">{post.lead}</p>
           </header>
 
-          {post.sections.map((section) => (
-            <section key={section.heading}>
-              <h2>{section.heading}</h2>
-              {section.blocks.map((block, i) => (
-                <Block key={i} block={block} />
-              ))}
-            </section>
-          ))}
-
-          <section>
-            <h2>Frequently asked questions</h2>
-            <div className="seo-faq">
-              {post.faqs.map(({ q, a }) => (
-                <details key={q}>
-                  <summary>{q}</summary>
-                  <p>{a}</p>
-                </details>
-              ))}
-            </div>
-          </section>
+          {/* Cleaned when it was saved (cleanHtml in lib/server/blogs.ts). */}
+          <section className="blog-body" dangerouslySetInnerHTML={{ __html: post.html }} />
 
           <section className="seo-cta">
             <h2>
               Work with <span className="lime">Rajiul Rayhan</span>
             </h2>
-            <p>{post.cta}</p>
+            <p>{post.seo.cta ?? 'Have a website or web app in mind? Tell me about it and I will reply with a plan.'}</p>
             <div className="seo-actions">
-              <Link href={post.ctaHref ?? '/contact'} className="portfolio-button button-primary">
+              <Link href={post.seo.ctaHref ?? '/contact'} className="portfolio-button button-primary">
                 Start a conversation <ArrowUpRight size={16} />
               </Link>
               <Link href="/#projects" className="portfolio-button button-secondary">
@@ -210,16 +179,18 @@ export default async function BlogPostPage({ params }: Params) {
             </div>
           </section>
 
-          <section>
-            <h2>More articles</h2>
-            <ul>
-              {others.map((p) => (
-                <li key={p.slug}>
-                  <Link href={`/blogs/${p.slug}`}>{p.seoTitle}</Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {others.length > 0 && (
+            <section>
+              <h2>More articles</h2>
+              <ul>
+                {others.map((p) => (
+                  <li key={p.slug}>
+                    <Link href={`/blogs/${p.slug}`}>{p.title}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </article>
       </main>
     </PortfolioShell>

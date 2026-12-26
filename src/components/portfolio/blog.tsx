@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { blogPosts } from './blog-data';
+import { listPosts } from '@/lib/server/blogs';
 import { ArticleCard } from './article-card';
 import { Reveal } from './motion';
 import { Eyebrow } from './section-heading';
 
-export default function PortfolioBlog() {
+/** The newest articles on the home page; a database problem leaves the section out, not the page. */
+export default async function PortfolioBlog() {
+  const posts = await listPosts(6).catch(() => []);
+  if (!posts.length) return null;
   return (
     <section
       id="blog"
@@ -26,8 +29,8 @@ export default function PortfolioBlog() {
         </Link>
       </Reveal>
       <Reveal group className="articles-grid">
-        {blogPosts.map((post) => (
-          <div data-reveal-item key={post.id}>
+        {posts.map((post) => (
+          <div data-reveal-item key={post.slug}>
             <ArticleCard post={post} />
           </div>
         ))}

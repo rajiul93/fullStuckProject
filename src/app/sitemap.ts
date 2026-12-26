@@ -1,8 +1,11 @@
 import type { MetadataRoute } from 'next';
 import { siteUrl } from '@/lib/site';
-import { blogPosts } from '@/components/portfolio/blog-data';
+import { listPosts } from '@/lib/server/blogs';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 300;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const posts = await listPosts();
   const base = siteUrl();
   const now = new Date();
   return [
@@ -25,9 +28,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.7,
     },
-    ...blogPosts.map((post) => ({
-      url: `${base}/blogs/${post.slug}`,
-      lastModified: new Date(post.published),
+    ...posts.map((post) => ({
+      url: `${base}/blogs/${encodeURIComponent(post.slug)}`,
+      lastModified: post.updatedAt,
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     })),

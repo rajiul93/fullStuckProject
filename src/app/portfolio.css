@@ -1073,9 +1073,6 @@ html:has(.portfolio) {
 .portfolio-blog-section h2 {
   font-size: 32px;
 }
-.portfolio-blog-section .article-image {
-  aspect-ratio: 1.9;
-}
 .portfolio-blog-section .article-copy h3 {
   font-size: 17px;
 }
@@ -1099,7 +1096,7 @@ html:has(.portfolio) {
 }
 .article-image {
   position: relative;
-  aspect-ratio: 2.35;
+  aspect-ratio: 1;
   overflow: hidden;
   background: #16232a;
 }
@@ -1892,14 +1889,11 @@ html:has(.portfolio) {
     flex-direction: column;
     align-items: flex-start;
   }
-  .portfolio-blog-section .article-image {
-    aspect-ratio: 2.25;
-  }
   .portfolio-blog-section .article-copy h3 {
     font-size: 19px;
   }
   .article-image {
-    aspect-ratio: 2.25;
+    aspect-ratio: 1;
   }
   .article-copy {
     padding: 19px 19px 50px;
@@ -2295,4 +2289,83 @@ html:has(.portfolio) {
 .seo-article ol + p,
 .seo-article pre + p {
   margin-top: 16px;
+}
+
+/* A blog post's text, as the admin editor made it. */
+.blog-body > :first-child {
+  margin-top: 0;
+}
+.blog-body h2 {
+  margin-top: 48px;
+}
+.blog-body h3 {
+  margin: 28px 0 10px;
+  color: var(--p-text);
+  font-size: 20px;
+  font-weight: 700;
+}
+.blog-body > p:first-child:not(:only-child) {
+  font-size: 18px;
+  color: #c9d5da;
+}
+.blog-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 24px auto;
+  border-radius: 9px;
+}
+.blog-body blockquote {
+  margin: 20px 0;
+  border-left: 3px solid var(--p-lime);
+  padding-left: 18px;
+  color: #c9d5da;
+}
+/* A wide table scrolls on its own instead of stretching the page. */
+.blog-body table {
+  display: block;
+  max-width: 100%;
+  margin: 24px 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.blog-body td,
+.blog-body th {
+  min-width: 90px;
+  border: 1px solid var(--p-line);
+  padding: 10px 12px;
+  vertical-align: top;
+}
+.blog-body .ql-align-center {
+  text-align: center;
+}
+.blog-body .ql-align-right {
+  text-align: right;
+}
+.blog-body .ql-align-justify {
+  text-align: justify;
+}
+.blog-body .ql-indent-1 {
+  margin-left: 1.6em;
+}
+.blog-body .ql-indent-2 {
+  margin-left: 3.2em;
+}
+.blog-body .ql-indent-3 {
+  margin-left: 4.8em;
+}
+.blog-body .ql-indent-4 {
+  margin-left: 6.4em;
+}
+.blog-body .ql-indent-5 {
+  margin-left: 8em;
+}
+.blog-body .ql-indent-6 {
+  margin-left: 9.6em;
+}
+.blog-body .ql-indent-7 {
+  margin-left: 11.2em;
+}
+.blog-body .ql-indent-8 {
+  margin-left: 12.8em;
 }

@@ -1,9 +1,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import type { BlogPost } from './blog-data';
+import type { BlogCard } from '@/lib/server/blogs';
 
-export function ArticleCard({ post }: { post: BlogPost }) {
+export function ArticleCard({ post }: { post: BlogCard }) {
   const href = `/blogs/${post.slug}`;
   return (
     <article className="article-card">
@@ -12,11 +12,11 @@ export function ArticleCard({ post }: { post: BlogPost }) {
           src={post.image}
           alt=""
           fill
-          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 640px) 33vw, 100vw"
         />
       </div>
       <div className="article-copy">
-        <p className="article-category">{post.category}</p>
+        {post.category && <p className="article-category">{post.category}</p>}
         <h3>
           <Link href={href} className="article-title-link">
             {post.title}

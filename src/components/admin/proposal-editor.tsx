@@ -33,6 +33,7 @@ export default function ProposalEditor({
   readOnly = false,
   compareTo,
   reportInitial = false,
+  codeTools = false,
   placeholder = 'Requirement, scope, milestone, শর্ত… (table আর ছবি দেওয়া যায়)',
 }: {
   initialContent: string;
@@ -47,6 +48,8 @@ export default function ProposalEditor({
   compareTo?: string;
   /** Also calls onChange once the saved content is loaded, so it is sent back in Delta form. */
   reportInitial?: boolean;
+  /** Adds quote, inline code and code block to the toolbar (blog posts). */
+  codeTools?: boolean;
   placeholder?: string;
 }) {
   const holder = useRef<HTMLDivElement>(null);
@@ -111,6 +114,7 @@ export default function ProposalEditor({
               [{ color: [] }, { background: [] }],
               [{ list: 'ordered' }, { list: 'bullet' }, { align: [] }],
               ['link', 'image', 'table-better'],
+              ...(codeTools ? [['blockquote', 'code', 'code-block']] : []),
               ['clean'],
             ],
             handlers: {

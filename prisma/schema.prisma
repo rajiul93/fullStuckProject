@@ -50,10 +50,36 @@ model Media {
   /// An image in a client proposal (not a project image, and never an "unused upload").
   dealId          String?
   deal            Deal?          @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  /// A blog post's thumbnail or a picture in its text; also never an "unused upload".
+  blogPostId      String?
+  blogPost        BlogPost?      @relation(fields: [blogPostId], references: [id], onDelete: SetNull)
   createdAt       DateTime       @default(now())
 
   @@index([projectId, sortOrder])
   @@index([dealId])
+  @@index([blogPostId])
+}
+
+/// A blog post, live at /blogs/[slug] as soon as it is saved.
+model BlogPost {
+  id          String   @id @default(cuid())
+  /// Made from the title. Earlier addresses are kept so old links still lead here.
+  slug        String   @unique
+  oldSlugs    String[] @default([])
+  title       String
+  /// The 1:1 thumbnail.
+  image       String
+  /// The editor's own format (JSON), or plain HTML for an article that began in the code.
+  content     String
+  /// The same text, cleaned, as the page shows it.
+  html        String
+  /// BlogSeo in src/lib/blog.ts; only on the articles that began in the code.
+  seo         Json?
+  media       Media[]
+  publishedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([publishedAt])
 }
 
 // Each saved version retains the credentials needed to clean up its own uploads.

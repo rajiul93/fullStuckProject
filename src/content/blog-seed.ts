@@ -1,6 +1,6 @@
 /**
- * Static blog articles. Each post renders as its own page at /blogs/[slug]
- * (see src/app/blogs/[slug]/page.tsx) and as a card on the home page and /blogs.
+ * The first blog articles, from when they lived in the code. The site reads posts from the
+ * database; scripts/import-blogs.ts copied these there. Changing them here changes nothing.
  *
  * Inline text supports **bold** and `code`.
  */
@@ -428,7 +428,7 @@ export const blogPosts: BlogPost[] = [
     description:
       'How to build a multi-tenant SaaS with Next.js: tenant identification, data isolation, auth, roles, billing and security, explained by Rajiul Rayhan.',
     category: 'SAAS',
-    image: '/images/blog/nextjs.png',
+    image: '/images/blog/nextjs-square.png',
     published: '2026-12-20',
     keywords: [
       'multi-tenant SaaS',
@@ -575,7 +575,3 @@ export const blogPosts: BlogPost[] = [
     ctaHref: '/#contact',
   },
 ];
-
-export function getBlogPost(slug: string) {
-  return blogPosts.find((post) => post.slug === slug);
-}
