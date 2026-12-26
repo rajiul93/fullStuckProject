@@ -17,7 +17,7 @@ const Editor = dynamic(() => import('./proposal-editor'), {
   loading: () => <p className="text-sm text-muted-foreground">Editor লোড হচ্ছে…</p>,
 });
 
-type Post = { id: string; slug: string; title: string; image: string; content: string };
+type Post = { id: string; slug: string; title: string; image: string; content: string; published: boolean };
 
 async function upload(file: File) {
   const form = new FormData();
@@ -47,11 +47,13 @@ function Fields({ post }: { post: Post | null }) {
   const [title, setTitle] = useState(post?.title ?? '');
   const [image, setImage] = useState(post?.image ?? '');
   const [content, setContent] = useState(post?.content ?? '');
-  const [saved, setSaved] = useState({ title, slug: post?.slug ?? '' });
+  const [saved, setSaved] = useState({ title, slug: post?.slug ?? '', published: post?.published ?? false });
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const live = saved.published;
   const words = wordCount(title);
   const tooLong = words > MAX_TITLE_WORDS;
+  const canSave = !saving && !!title.trim() && !tooLong;
   const renamed = !post || title.trim() !== saved.title;
 
   // Written but not saved: ask before leaving the page.
@@ -62,20 +64,20 @@ function Fields({ post }: { post: Post | null }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (!image) return void toast.error('থাম্বনেইল দাও।');
+  async function save(published: boolean) {
+    if (published && !image) return void toast.error('থাম্বনেইল দাও।');
     setSaving(true);
     try {
-      const body: BlogInput = { title, image, content, html: editorHtml(content) };
+      const body: BlogInput = { title, image, content, html: editorHtml(content), published };
       const { post: result } = await adminApi<{ post: { id: string; slug: string } }>(post ? `/api/admin/blogs/${post.id}` : '/api/admin/blogs', {
         method: post ? 'PUT' : 'POST',
         body: JSON.stringify(body),
       });
       setDirty(false);
-      setSaved({ title: title.trim(), slug: result.slug });
-      toast.success(post ? 'ব্লগ সেভ হলো' : 'ব্লগ প্রকাশ হলো');
-      if (!post) router.push('/admin/blogs');
+      setSaved({ title: title.trim(), slug: result.slug, published });
+      toast.success(published ? (live ? 'ব্লগ সেভ হলো' : 'ব্লগ publish হলো') : live ? 'সাইট থেকে সরিয়ে draft করা হলো' : 'Draft সেভ হলো');
+      // A new draft goes on in its own edit page.
+      if (!post) router.push(published ? '/admin/blogs' : `/admin/blogs/${result.id}`);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -84,7 +86,13 @@ function Fields({ post }: { post: Post | null }) {
   }
 
   return (
-    <form onSubmit={save} className="space-y-6">
+    // Enter in the title saves it as it is now, a draft or live; it never publishes.
+    <form
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        void save(live);
+      }}
+      className="space-y-6">
       <div className="space-y-2">
         <Link
           href="/admin/blogs"
@@ -96,16 +104,38 @@ function Fields({ post }: { post: Post | null }) {
           <ArrowLeft size={15} /> Blogs
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="mr-auto text-3xl font-bold">{post ? 'ব্লগ এডিট' : 'নতুন ব্লগ'}</h1>
+          <h1 className="text-3xl font-bold">{post ? 'ব্লগ এডিট' : 'নতুন ব্লগ'}</h1>
+          <span className={`mr-auto rounded-full px-2.5 py-0.5 text-xs ${live ? 'bg-emerald-400/20 text-emerald-400' : 'bg-amber-400/20 text-amber-400'}`}>{live ? 'Published' : 'Draft'}</span>
           {dirty && <span className="text-xs text-amber-400">সেভ করা হয়নি</span>}
-          {post && (
+          {live && (
             <a href={`/blogs/${saved.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm hover:border-primary">
               <Eye size={15} /> View
             </a>
           )}
-          <button disabled={saving || !dirty || !title.trim() || tooLong} className="rounded-lg bg-primary px-5 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
-            {saving ? 'সেভ হচ্ছে…' : post ? 'সেভ করো' : 'প্রকাশ করো'}
-          </button>
+          {live ? (
+            <>
+              <button
+                type="button"
+                disabled={!canSave}
+                onClick={() => confirm('ব্লগটা সাইট থেকে সরিয়ে draft করবে?') && void save(false)}
+                className="rounded-lg border border-border px-4 py-2 text-sm hover:border-primary disabled:opacity-50"
+              >
+                Draft-এ নাও
+              </button>
+              <button disabled={!canSave || !dirty} className="rounded-lg bg-primary px-5 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
+                {saving ? 'সেভ হচ্ছে…' : 'সেভ করো'}
+              </button>
+            </>
+          ) : (
+            <>
+              <button disabled={!canSave || !dirty} className="rounded-lg border border-border px-4 py-2 text-sm hover:border-primary disabled:opacity-50">
+                {saving ? 'সেভ হচ্ছে…' : 'Draft সেভ করো'}
+              </button>
+              <button type="button" disabled={!canSave} onClick={() => void save(true)} className="rounded-lg bg-primary px-5 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
+                Publish করো
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -141,7 +171,7 @@ function Fields({ post }: { post: Post | null }) {
           />
           <span className="block break-all text-xs text-muted-foreground">
             {title.trim() ? `লিংক: /blogs/${renamed ? slugify(title) : saved.slug}` : 'টাইটেল থেকে লিংক নিজে তৈরি হবে।'}
-            {post && renamed && title.trim() && ' (আগের লিংকে গেলেও এখানেই আসবে)'}
+            {live && renamed && title.trim() && ' (আগের লিংকে গেলেও এখানেই আসবে)'}
           </span>
         </label>
         <div className="space-y-1.5">

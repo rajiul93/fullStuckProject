@@ -27,19 +27,23 @@ export function slugify(title: string) {
 /** What the articles that began in the code carry for Google; the admin form does not show it. */
 export type BlogSeo = { title?: string; description?: string; category?: string; keywords?: string[]; cta?: string; ctaHref?: string };
 
-export const blogSchema = z.object({
+export const blogSchema = z
+  .object({
   title: z
     .string()
     .trim()
     .min(1, 'টাইটেল লেখো।')
     .max(1000)
     .refine((title) => wordCount(title) <= MAX_TITLE_WORDS, `টাইটেল সর্বোচ্চ ${MAX_TITLE_WORDS} শব্দ।`),
-  image: z.string().min(1, 'থাম্বনেইল দাও।').max(2000),
+  // A draft may still be without one.
+  image: z.string().max(2000),
   // The editor's own format, loaded back when the post is edited.
   content: z.string().max(1_500_000),
   // The same text as a web page; cleaned again on the server.
   html: z.string().max(1_500_000),
-});
+  published: z.boolean().default(true),
+})
+  .refine((post) => !post.published || post.image, { message: 'থাম্বনেইল দাও।', path: ['image'] });
 export type BlogInput = z.input<typeof blogSchema>;
 
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };

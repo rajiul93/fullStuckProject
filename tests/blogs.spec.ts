@@ -61,7 +61,7 @@ test('blog posts are written, edited, renamed and deleted in the admin panel', a
   expect(sent[0].width).toBeGreaterThan(500);
 
   const title = page.getByLabel(/টাইটেল/);
-  const publish = page.getByRole('button', { name: 'প্রকাশ করো' });
+  const publish = page.getByRole('button', { name: 'Publish করো' });
   await title.fill(Array(71).fill('word').join(' '));
   await expect(publish).toBeDisabled();
   await title.fill("How I Build Sites, Fast & Safe!");
@@ -153,6 +153,45 @@ test('blog posts are written, edited, renamed and deleted in the admin panel', a
   await page.getByRole('button', { name: 'হ্যাঁ, মুছে ফেলো' }).click();
   await expect(page.getByRole('link', { name: 'View: How I Build Sites' })).toBeHidden();
   expect((await page.request.get('/blogs/how-i-build-sites-fast-safe')).status()).toBe(404);
+
+  // A draft needs only a title and stays off the site until it is published.
+  await page.goto('/admin/blogs/new');
+  await title.fill('Half written');
+  await title.press('Enter');
+  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)\w+$/);
+  await expect(page.getByText('Draft', { exact: true })).toBeVisible();
+  const publicStatus = async (slug: string) => (await page.request.get(`/blogs/${slug}`)).status();
+  expect(await publicStatus('half-written')).toBe(404);
+  expect(await (await page.request.get('/sitemap.xml')).text()).not.toContain('half-written');
+  await publish.click();
+  await expect(page.getByText('থাম্বনেইল দাও।')).toBeVisible();
+  await title.fill('Fully written');
+  await page.getByLabel('থাম্বনেইলের ফাইল').setInputFiles('public/images/blog/nextjs-square.png'); // square: no cropper
+  await expect(page.getByAltText('থাম্বনেইল')).toBeVisible();
+  await editor.click();
+  await page.keyboard.type('Now it is done.');
+  await page.screenshot({ path: test.info().outputPath('draft.png') });
+  await page.getByRole('button', { name: 'Draft সেভ করো' }).click();
+  await expect(page.getByText('Draft সেভ হলো').first()).toBeVisible();
+  await page.goto('/admin/blogs');
+  await expect(page.getByRole('row').nth(1)).toContainText('Fully writtenDraft');
+  await expect(page.getByRole('link', { name: 'View: Fully written' })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath('table-draft.png') });
+  await page.getByRole('link', { name: 'Edit: Fully written' }).click();
+  await publish.click();
+  await expect(page.getByText('Published', { exact: true })).toBeVisible();
+  expect(await publicStatus('fully-written')).toBe(200);
+  expect(await publicStatus('half-written')).toBe(404); // never public, so nothing to lead from
+  const { publishedAt } = await db.blogPost.findUniqueOrThrow({ where: { slug: 'fully-written' } });
+  // Back to a draft and out again: off the site, and the first date is kept.
+  page.once('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('button', { name: 'Draft-এ নাও' }).click();
+  await expect(page.getByText('Draft', { exact: true })).toBeVisible();
+  expect(await publicStatus('fully-written')).toBe(404);
+  await publish.click();
+  await expect(page.getByText('Published', { exact: true })).toBeVisible();
+  expect((await db.blogPost.findUniqueOrThrow({ where: { slug: 'fully-written' } })).publishedAt).toEqual(publishedAt);
+
   await page.context().clearCookies();
   expect((await page.request.get('/api/admin/blogs')).status()).toBe(401);
 });

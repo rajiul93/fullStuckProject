@@ -60,7 +60,7 @@ model Media {
   @@index([blogPostId])
 }
 
-/// A blog post, live at /blogs/[slug] as soon as it is saved.
+/// A blog post, live at /blogs/[slug] while it is published.
 model BlogPost {
   id          String   @id @default(cuid())
   /// Made from the title. Earlier addresses are kept so old links still lead here.
@@ -76,7 +76,10 @@ model BlogPost {
   /// BlogSeo in src/lib/blog.ts; only on the articles that began in the code.
   seo         Json?
   media       Media[]
-  publishedAt DateTime @default(now())
+  /// False: a draft, seen only in the admin panel.
+  published   Boolean  @default(true)
+  /// When it was first published; null for a draft that never was.
+  publishedAt DateTime?
   updatedAt   DateTime @updatedAt
 
   @@index([publishedAt])

@@ -7,7 +7,8 @@ import { blogSchema, excerpt, RESERVED_SLUGS, slugify, type BlogSeo } from '../b
 
 /** Blog posts: the admin's list and form, and what the public pages show. */
 
-const newestFirst = [{ publishedAt: 'desc' }, { id: 'desc' }] satisfies Prisma.BlogPostOrderByWithRelationInput[];
+// Drafts that were never published have no date: they come first in the admin's list.
+const newestFirst = [{ publishedAt: { sort: 'desc', nulls: 'first' } }, { id: 'desc' }] satisfies Prisma.BlogPostOrderByWithRelationInput[];
 
 const safeValue = [/^[\w\s#%.,()+-]{1,120}$/];
 const STYLES = ['color', 'background-color', 'text-align', 'vertical-align', 'width', 'height', 'padding', 'border', 'border-color', 'border-style', 'border-width'];
@@ -61,32 +62,43 @@ async function freeSlug(tx: Prisma.TransactionClient, title: string, ownId?: str
   }
 }
 
-/** Creates a post, or saves one. A new title gives a new address; the old one then leads to it. */
+/**
+ * Creates a post, or saves one, as a draft or published. A new title gives a new address; once the
+ * post has been public, the old address leads to the new one.
+ */
 export async function savePost(id: string | null, body: unknown) {
   const { html: typed, ...data } = blogSchema.parse(body);
   const html = cleanHtml(typed);
-  if (!excerpt(html) && !imageUrls(html).length) throw new HttpError(400, 'ব্লগের লেখা খালি।');
+  if (data.published && !excerpt(html) && !imageUrls(html).length) throw new HttpError(400, 'ব্লগের লেখা খালি।');
 
   return db.$transaction(async (tx) => {
     const before = id ? await tx.blogPost.findUnique({ where: { id } }) : null;
     if (id && !before) throw new HttpError(404, 'ব্লগটা পাওয়া যায়নি।');
     // Only pictures uploaded here: next/image refuses other sites, which would break the page.
-    if (data.image !== before?.image && !(await tx.media.findFirst({ where: { url: data.image }, select: { id: true } })))
+    if (data.image && data.image !== before?.image && !(await tx.media.findFirst({ where: { url: data.image }, select: { id: true } })))
       throw new HttpError(400, 'থাম্বনেইলটা আবার upload করো।');
 
+    const publishedAt = before?.publishedAt ?? (data.published ? new Date() : null);
     let saved: { id: string; slug: string };
     const select = { id: true, slug: true };
     if (!before) {
-      saved = await tx.blogPost.create({ data: { ...data, html, slug: await freeSlug(tx, data.title) }, select });
+      saved = await tx.blogPost.create({ data: { ...data, html, publishedAt, slug: await freeSlug(tx, data.title) }, select });
     } else if (data.title === before.title) {
-      saved = await tx.blogPost.update({ where: { id: before.id }, data: { ...data, html }, select });
+      saved = await tx.blogPost.update({ where: { id: before.id }, data: { ...data, html, publishedAt }, select });
     } else {
       const slug = await freeSlug(tx, data.title, before.id);
       // The page's Google title belonged to the old title.
       const seo = { ...((before.seo ?? {}) as BlogSeo), title: undefined };
       saved = await tx.blogPost.update({
         where: { id: before.id },
-        data: { ...data, html, seo, slug, oldSlugs: [...new Set([...before.oldSlugs, before.slug])].filter((old) => old !== slug) },
+        data: {
+          ...data,
+          html,
+          publishedAt,
+          seo,
+          slug,
+          oldSlugs: [...new Set([...before.oldSlugs, ...(before.publishedAt ? [before.slug] : [])])].filter((old) => old !== slug),
+        },
         select,
       });
     }
@@ -100,10 +112,10 @@ export async function savePost(id: string | null, body: unknown) {
 }
 
 export const listForAdmin = () =>
-  db.blogPost.findMany({ orderBy: newestFirst, select: { id: true, slug: true, title: true, image: true } });
+  db.blogPost.findMany({ orderBy: newestFirst, select: { id: true, slug: true, title: true, image: true, published: true } });
 
 export async function getForAdmin(id: string) {
-  const post = await db.blogPost.findUnique({ where: { id }, select: { id: true, slug: true, title: true, image: true, content: true } });
+  const post = await db.blogPost.findUnique({ where: { id }, select: { id: true, slug: true, title: true, image: true, content: true, published: true } });
   if (!post) throw new HttpError(404, 'ব্লগটা পাওয়া যায়নি।');
   return post;
 }
@@ -118,6 +130,7 @@ export async function deletePost(id: string) {
 /** The posts as cards, newest first. */
 export async function listPosts(take?: number) {
   const posts = await db.blogPost.findMany({
+    where: { published: true },
     orderBy: newestFirst,
     take,
     select: { slug: true, title: true, image: true, html: true, seo: true, updatedAt: true },
@@ -129,11 +142,12 @@ export async function listPosts(take?: number) {
 }
 export type BlogCard = Awaited<ReturnType<typeof listPosts>>[number];
 
-/** The post at this address, or the one that used to be there (its `slug` then differs). */
+/** The published post at this address, or the one that used to be there (its `slug` then differs). */
 export async function getPost(slug: string) {
   const post =
-    (await db.blogPost.findUnique({ where: { slug } })) ?? (await db.blogPost.findFirst({ where: { oldSlugs: { has: slug } } }));
+    (await db.blogPost.findFirst({ where: { slug, published: true } })) ??
+    (await db.blogPost.findFirst({ where: { oldSlugs: { has: slug }, published: true } }));
   if (!post) return null;
   const seo = (post.seo ?? {}) as BlogSeo;
-  return { ...post, seo, summary: seo.description ?? excerpt(post.html) };
+  return { ...post, seo, publishedAt: post.publishedAt ?? post.updatedAt, summary: seo.description ?? excerpt(post.html) };
 }

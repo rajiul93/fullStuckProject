@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { Eye, Plus, SquarePen, Trash2 } from 'lucide-react';
+import { Eye, ImageIcon, Plus, SquarePen, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AdminThumb from './admin-thumb';
 import { adminApi } from './api';
 
-type Post = { id: string; slug: string; title: string; image: string };
+type Post = { id: string; slug: string; title: string; image: string; published: boolean };
 const action = 'inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-sm';
 
 /** Every blog post: its picture and title, with View, Edit and Delete on the right. */
@@ -69,15 +69,27 @@ export default function BlogsTable() {
               {posts.map((post) => (
                 <TableRow key={post.id}>
                   <TableCell className="pl-4">
-                    <AdminThumb src={post.image} alt="" className="size-14 rounded-lg border border-border object-cover" />
+                    {post.image ? (
+                      <AdminThumb src={post.image} alt="" className="size-14 rounded-lg border border-border object-cover" />
+                    ) : (
+                      <span className="flex size-14 items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground">
+                        <ImageIcon size={18} />
+                      </span>
+                    )}
                   </TableCell>
-                  <TableCell className="min-w-32 whitespace-normal break-words font-medium">{post.title}</TableCell>
+                  <TableCell className="min-w-32 whitespace-normal break-words font-medium">
+                    {post.title}
+                    {!post.published && <span className="ml-2 rounded-full bg-amber-400/20 px-2 py-0.5 text-xs text-amber-400">Draft</span>}
+                  </TableCell>
                   <TableCell className="pr-4">
                     {/* Icons only on a phone, where three words would not fit. */}
                     <div className="flex justify-end gap-2">
-                      <a href={`/blogs/${post.slug}`} target="_blank" rel="noopener noreferrer" aria-label={`View: ${post.title}`} className={`${action} hover:border-primary hover:text-primary`}>
-                        <Eye size={15} /> <span className="hidden sm:inline">View</span>
-                      </a>
+                      {/* A draft has no public page to view. */}
+                      {post.published && (
+                        <a href={`/blogs/${post.slug}`} target="_blank" rel="noopener noreferrer" aria-label={`View: ${post.title}`} className={`${action} hover:border-primary hover:text-primary`}>
+                          <Eye size={15} /> <span className="hidden sm:inline">View</span>
+                        </a>
+                      )}
                       <Link href={`/admin/blogs/${post.id}`} aria-label={`Edit: ${post.title}`} className={`${action} hover:border-primary hover:text-primary`}>
                         <SquarePen size={15} /> <span className="hidden sm:inline">Edit</span>
                       </Link>
@@ -98,7 +110,7 @@ export default function BlogsTable() {
           <DialogHeader>
             <DialogTitle>ব্লগটা মুছে ফেলতে চাও?</DialogTitle>
             <DialogDescription>
-              &ldquo;{deleting?.title}&rdquo; সাইট থেকেও চলে যাবে, আর ফেরানো যাবে না।
+              &ldquo;{deleting?.title}&rdquo; {deleting?.published ? 'সাইট থেকেও চলে যাবে, আর ফেরানো যাবে না।' : 'draft-টা আর ফেরানো যাবে না।'}
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-2">
