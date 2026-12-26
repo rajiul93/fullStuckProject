@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Trash2 } from 'lucide-react';
+import { SquarePen, Trash2 } from 'lucide-react';
 import { adminApi } from './api';
 
 // Quill touches `document`, so it loads in the browser only.
@@ -13,6 +13,55 @@ const RichText = dynamic(() => import('@/components/rich-text'), {
 export type Inquiry = { id: string; question: string; answer: string | null; answeredAt: string | null };
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+/** A client's answer, with a button to rewrite it more neatly. */
+function Answer({ item, url, busy, run }: { item: Inquiry & { answer: string }; url: string; busy: boolean; run: (action: () => Promise<unknown>, done: string) => Promise<boolean> }) {
+  // The answer it is being written from, and the new text; null when not editing.
+  const [edit, setEdit] = useState<{ was: string; text: string } | null>(null);
+
+  if (edit)
+    return (
+      <div className="space-y-2">
+        <RichText initialContent={edit.was} onChange={(text) => setEdit((current) => current && { ...current, text })} label="ক্লায়েন্টের উত্তর" />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy || !edit.text || edit.text === edit.was}
+            onClick={async () => {
+              const body = JSON.stringify({ answer: edit.text, was: edit.was });
+              if (await run(() => adminApi(`${url}/${item.id}`, { method: 'PUT', body }), 'উত্তর সেভ হলো')) setEdit(null);
+            }}
+            className="rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          >
+            সেভ করো
+          </button>
+          <button type="button" disabled={busy} onClick={() => setEdit(null)} className="rounded-lg border border-border px-4 py-1.5 text-sm">
+            না
+          </button>
+          <span className="text-xs text-muted-foreground">ক্লায়েন্টও এই লেখাটাই দেখবে। আগের লেখা টাইমলাইনে থেকে যাবে।</span>
+        </div>
+      </div>
+    );
+  return (
+    <>
+      <div className="rounded-lg bg-muted/50 p-3">
+        {/* The client or the owner may change the answer: a new one is a new view. */}
+        <RichText key={item.answer} initialContent={item.answer} readOnly />
+      </div>
+      <p className="flex flex-wrap items-center gap-3 text-xs text-emerald-400">
+        উত্তর এসেছে {item.answeredAt && dateTime(item.answeredAt)}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setEdit({ was: item.answer, text: item.answer })}
+          className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-foreground hover:border-primary hover:text-primary disabled:opacity-50"
+        >
+          <SquarePen size={12} /> উত্তর এডিট
+        </button>
+      </p>
+    </>
+  );
+}
 
 /** What the owner needs to know from the client: questions added here, answered in the portal. */
 export function InquirySection({
@@ -70,13 +119,7 @@ export function InquirySection({
               <div className="min-w-0 flex-1 space-y-1.5">
                 <RichText initialContent={item.question} readOnly />
                 {item.answer ? (
-                  <>
-                    <div className="rounded-lg bg-muted/50 p-3">
-                      {/* The client may change the answer: a new one is a new view. */}
-                      <RichText key={item.answeredAt} initialContent={item.answer} readOnly />
-                    </div>
-                    <p className="text-xs text-emerald-400">উত্তর এসেছে {item.answeredAt && dateTime(item.answeredAt)}</p>
-                  </>
+                  <Answer item={{ ...item, answer: item.answer }} url={url} busy={busy} run={run} />
                 ) : (
                   <p className="text-xs text-amber-400">উত্তর বাকি</p>
                 )}

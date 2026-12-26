@@ -100,6 +100,12 @@ export const inquirySchema = z.object({
   question: richText(4000, 'প্রশ্নটা লেখো।'),
 });
 
+/** The owner's tidied version of a client's answer; `was` is the answer it was written from. */
+export const answerEditSchema = z.object({
+  answer: richText(8000, 'উত্তরটা খালি রাখা যাবে না।'),
+  was: z.string().max(100_000),
+});
+
 /** A client's payment. `amountBdt` is what it came to in taka; for a BDT payment it is the amount. */
 export const paymentSchema = z
   .object({

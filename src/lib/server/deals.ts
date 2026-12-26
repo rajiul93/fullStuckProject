@@ -5,7 +5,9 @@ import { HttpError } from './http';
 import { uploadImage } from './storage';
 import { inviteClient } from './portal';
 import { CLIENT_VISIBLE_STATUSES } from '../portal';
+import { richTextPlain } from '../rich-text';
 import {
+  answerEditSchema,
   dealSchema,
   inquirySchema,
   money,
@@ -181,6 +183,24 @@ export async function addInquiry(dealId: string, body: unknown) {
   await dealOr404(dealId);
   const { question } = inquirySchema.parse(body);
   return db.inquiry.create({ data: { dealId, question } });
+}
+
+/**
+ * Rewrites a client's answer in the owner's words. What it said before goes into the timeline
+ * (which the client does not see), so the client's own words are never lost.
+ */
+export async function editAnswer(dealId: string, inquiryId: string, body: unknown) {
+  const { answer, was } = answerEditSchema.parse(body);
+  await db.$transaction(async (tx) => {
+    const inquiry = await tx.inquiry.findFirst({ where: { id: inquiryId, dealId }, select: { question: true } });
+    if (!inquiry) throw new HttpError(404, 'প্রশ্নটা পাওয়া যায়নি।');
+    // Matched on the old text: an answer the client changed meanwhile is not overwritten.
+    const { count } = await tx.inquiry.updateMany({ where: { id: inquiryId, dealId, answer: was }, data: { answer } });
+    if (!count) throw new HttpError(409, 'ক্লায়েন্ট এর মধ্যে উত্তরটা বদলেছে। পাতাটা আবার খুলে দেখো।');
+    if (answer === was) return;
+    const text = `ক্লায়েন্টের উত্তর গুছিয়ে লিখলাম।\nপ্রশ্ন: ${richTextPlain(inquiry.question)}\nআগে ছিল: ${richTextPlain(was)}`;
+    await tx.dealNote.create({ data: { dealId, text } });
+  });
 }
 
 export async function deleteInquiry(dealId: string, inquiryId: string) {
