@@ -159,6 +159,7 @@ model Deal {
   portalInvitedAt DateTime?
   editRequests    ProposalEditRequest[]
   inquiries       Inquiry[]
+  payments        DealPayment[]
   review          ClientReview?
   /// The cold-outreach lead this deal was sent from, if any.
   socialLead      SocialLead?
@@ -196,6 +197,25 @@ model Proposal {
 }
 
 // ---------- Social media leads: businesses found for cold outreach, before any conversation ----------
+
+/// Money a client paid (জমা). The money book counts it as income on its date; it is not copied
+/// into FinanceEntry. The row outlives its deal, because the money was still earned.
+model DealPayment {
+  id        String   @id @default(cuid())
+  dealId    String?
+  deal      Deal?    @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  /// "client · work" when it was paid, for the money book.
+  label     String
+  date      DateTime @db.Date
+  amount    Decimal  @db.Decimal(12, 2)
+  currency  Currency
+  /// The same money in taka, which the money book is kept in.
+  amountBdt Decimal  @db.Decimal(12, 2)
+  createdAt DateTime @default(now())
+
+  @@index([dealId, date])
+  @@index([date])
+}
 
 enum LeadPotential {
   high

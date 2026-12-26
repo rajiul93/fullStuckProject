@@ -8,8 +8,10 @@ import { CLIENT_VISIBLE_STATUSES } from '../portal';
 import {
   dealSchema,
   inquirySchema,
+  money,
   noteSchema,
   OPEN_STATUSES,
+  paymentSchema,
   proposalSchema,
   STATUS_INFO,
   statusSchema,
@@ -95,11 +97,22 @@ export async function getDeal(id: string) {
       clientAccount: { select: { email: true } },
       editRequests: { orderBy: { createdAt: 'desc' } },
       inquiries: { orderBy: { createdAt: 'asc' } },
+      payments: { orderBy: [{ date: 'desc' }, { createdAt: 'desc' }] },
       review: true,
     },
   });
   if (!deal) throw new HttpError(404, 'এই কাজটা পাওয়া যায়নি।');
-  return { ...deal, proposal: deal.proposal ? plainProposal(deal.proposal) : null };
+  return {
+    ...deal,
+    proposal: deal.proposal ? plainProposal(deal.proposal) : null,
+    payments: deal.payments.map(({ id, date, amount, currency, amountBdt }) => ({
+      id,
+      date: date.toISOString().slice(0, 10),
+      amount: Number(amount),
+      currency,
+      amountBdt: Number(amountBdt),
+    })),
+  };
 }
 
 export async function createDeal(body: unknown) {
@@ -146,7 +159,7 @@ export async function setDealStatus(id: string, body: unknown) {
   return status === 'proposal' ? inviteClient(id, 'stage') : null;
 }
 
-/** Deletes the deal, its timeline and proposal. Its images become unused uploads (deletable there). */
+/** Deletes the deal, its timeline and proposal. Its payments stay in the money book as income. Its images become unused uploads (deletable there). */
 export async function deleteDeal(id: string) {
   await dealOr404(id);
   await db.deal.delete({ where: { id } });
@@ -173,6 +186,27 @@ export async function addInquiry(dealId: string, body: unknown) {
 export async function deleteInquiry(dealId: string, inquiryId: string) {
   const { count } = await db.inquiry.deleteMany({ where: { id: inquiryId, dealId } });
   if (!count) throw new HttpError(404, 'প্রশ্নটা পাওয়া যায়নি।');
+}
+
+/** Money the client paid (জমা), noted in the timeline. The money book reads it as income. */
+export async function addPayment(dealId: string, body: unknown) {
+  const deal = await db.deal.findUnique({ where: { id: dealId }, select: { title: true, clientName: true } });
+  if (!deal) throw new HttpError(404, 'এই কাজটা পাওয়া যায়নি।');
+  const { date, ...data } = paymentSchema.parse(body);
+  await db.$transaction([
+    db.dealPayment.create({ data: { ...data, dealId, date: new Date(`${date}T00:00:00Z`), label: `${deal.clientName} · ${deal.title}` } }),
+    db.dealNote.create({ data: { dealId, text: `জমা পেলাম ${money(data.amount, data.currency)} (${date})` } }),
+  ]);
+}
+
+export async function deletePayment(dealId: string, paymentId: string) {
+  await db.$transaction(async (tx) => {
+    const payment = await tx.dealPayment.findFirst({ where: { id: paymentId, dealId } });
+    if (!payment) throw new HttpError(404, 'জমাটা পাওয়া যায়নি।');
+    await tx.dealPayment.delete({ where: { id: paymentId } });
+    const text = `জমা মুছলাম ${money(Number(payment.amount), payment.currency)} (${payment.date.toISOString().slice(0, 10)})`;
+    await tx.dealNote.create({ data: { dealId, text } });
+  });
 }
 
 export async function saveProposal(dealId: string, body: unknown) {

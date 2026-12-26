@@ -24,30 +24,35 @@ export async function getBook(date: string, month: string) {
   const from = new Date(Date.UTC(year, mon - 1, 1));
   const to = new Date(Date.UTC(year, mon, 1));
 
-  const [categories, dayEntries, day, monthEntries, balances] = await Promise.all([
+  const [categories, dayEntries, day, monthEntries, balances, dayPayments, monthPayments] = await Promise.all([
     db.financeCategory.findMany({ orderBy: [{ kind: 'asc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }] }),
     db.financeEntry.findMany({ where: { date: asDate(date) }, select: { categoryId: true, side: true, amount: true, detail: true } }),
     db.financeDay.findUnique({ where: { date: asDate(date) } }),
     db.financeEntry.findMany({ where: { date: { gte: from, lt: to } }, select: { date: true, side: true, amount: true, category: { select: { id: true, kind: true } } } }),
     // Debts run across months: their balance is everything so far.
     db.financeEntry.groupBy({ by: ['categoryId', 'side'], where: { category: { kind: 'debt' } }, _sum: { amount: true } }),
+    // Client payments (জমা on a deal) are income too, read from where they were entered.
+    db.dealPayment.findMany({ where: { date: asDate(date) }, orderBy: { createdAt: 'asc' }, select: { id: true, dealId: true, label: true, amountBdt: true } }),
+    db.dealPayment.findMany({ where: { date: { gte: from, lt: to } }, select: { date: true, amountBdt: true } }),
   ]);
 
   const totals = Object.fromEntries(FINANCE_KINDS.map((kind) => [kind, { in: 0, out: 0 }])) as Record<FinanceKind, { in: number; out: number }>;
   const byCategory: Record<string, number> = {};
   // Per day, for the month calendar: spent, earned, borrowed and repaid.
   const byDay: Record<string, { expense: number; income: number; borrowed: number; repaid: number }> = {};
+  const daySums = (when: Date) => (byDay[dayText(when)] ??= { expense: 0, income: 0, borrowed: 0, repaid: 0 });
   for (const entry of monthEntries) {
     const amount = Number(entry.amount);
     const kind = entry.category.kind;
     totals[kind][entry.side as 'in' | 'out'] += amount;
     if (entry.side === 'in') byCategory[entry.category.id] = (byCategory[entry.category.id] ?? 0) + amount;
     const field = kind === 'expense' || kind === 'income' ? kind : kind === 'debt' ? (entry.side === 'in' ? 'borrowed' : 'repaid') : null;
-    if (field) {
-      const key = dayText(entry.date);
-      byDay[key] ??= { expense: 0, income: 0, borrowed: 0, repaid: 0 };
-      byDay[key][field] += amount;
-    }
+    if (field) daySums(entry.date)[field] += amount;
+  }
+  for (const payment of monthPayments) {
+    const amount = Number(payment.amountBdt);
+    totals.income.in += amount;
+    daySums(payment.date).income += amount;
   }
   const balance: Record<string, number> = {};
   for (const row of balances) balance[row.categoryId] = (balance[row.categoryId] ?? 0) + (row.side === 'in' ? 1 : -1) * Number(row._sum.amount ?? 0);
@@ -59,6 +64,7 @@ export async function getBook(date: string, month: string) {
     day: {
       note: day?.note ?? '',
       values: dayEntries.map((entry) => ({ categoryId: entry.categoryId, side: entry.side, amount: Number(entry.amount), detail: entry.detail })),
+      payments: dayPayments.map(({ amountBdt, ...payment }) => ({ ...payment, amount: Number(amountBdt) })),
     },
     summary: {
       totals,

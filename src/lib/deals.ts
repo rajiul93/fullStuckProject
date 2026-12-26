@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { todayInDhaka } from './finance';
 import { richText } from './rich-text';
 
 /**
@@ -98,6 +99,16 @@ export const noteSchema = z.object({
 export const inquirySchema = z.object({
   question: richText(4000, 'প্রশ্নটা লেখো।'),
 });
+
+/** A client's payment. `amountBdt` is what it came to in taka; for a BDT payment it is the amount. */
+export const paymentSchema = z
+  .object({
+    amount: z.number().min(0.01, 'কত জমা দিল, লেখো।').max(9_999_999_999),
+    currency: z.enum(CURRENCIES),
+    amountBdt: z.number().min(0.01, 'টাকায় কত পেলে, লেখো।').max(9_999_999_999),
+    date: z.iso.date('জমার তারিখ ঠিক নেই।').refine((date) => date <= todayInDhaka(), 'জমার তারিখ আজকের পরে হতে পারে না।'),
+  })
+  .transform((value) => (value.currency === 'BDT' ? { ...value, amountBdt: value.amount } : value));
 
 export const proposalSchema = z.object({
   price: z.number().min(0).max(1e10).nullable(),

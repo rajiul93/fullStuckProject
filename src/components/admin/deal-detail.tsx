@@ -21,6 +21,7 @@ import { CHANGE_COLORS, CLIENT_VISIBLE_STATUSES, EDIT_REQUEST_LABEL } from '@/li
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { adminApi, inviteNotice } from './api';
 import AdminThumb from './admin-thumb';
+import DealPayments, { type Payment } from './deal-payments';
 import { DealForm, fieldClass, type DealFields } from './deal-form';
 import { InquirySection, type Inquiry } from './inquiry-section';
 
@@ -68,6 +69,7 @@ type Deal = {
   portalInvitedAt: string | null;
   editRequests: EditRequest[];
   inquiries: Inquiry[];
+  payments: Payment[];
   review: { rating: number; text: string; imageUrl: string | null; updatedAt: string } | null;
 };
 
@@ -130,7 +132,15 @@ function QuickContact({
   );
 }
 
-function ProposalSection({ deal }: { deal: Deal }) {
+function ProposalSection({
+  deal,
+  busy,
+  run,
+}: {
+  deal: Deal;
+  busy: boolean;
+  run: (action: () => Promise<unknown>, done: string) => Promise<boolean>;
+}) {
   const [proposal, setProposal] = useState<Proposal>(deal.proposal ?? emptyProposal);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -232,6 +242,7 @@ function ProposalSection({ deal }: { deal: Deal }) {
             </>
           )}
         </p>
+        <DealPayments dealId={deal.id} payments={deal.payments} price={proposal.price} currency={proposal.currency} busy={busy} run={run} />
         <ProposalEditor initialContent={proposal.content} onChange={(content) => set('content', content)} uploadImage={uploadImage} />
         <button disabled={saving || !dirty} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-50">
           {saving ? 'সেভ হচ্ছে…' : 'Proposal সেভ করো'}
@@ -605,7 +616,7 @@ export default function DealDetail({ id }: { id: string }) {
         {/* Stays mounted, so unsaved writing survives a look at another tab. */}
         <TabsContent value="proposal" forceMount className="mt-0 min-w-0 data-[state=inactive]:hidden">
           {/* An applied client edit reloads the editor with their version. */}
-          <ProposalSection key={deal.editRequests.filter((request) => request.status === 'done').length} deal={deal} />
+          <ProposalSection key={deal.editRequests.filter((request) => request.status === 'done').length} deal={deal} busy={busy} run={run} />
         </TabsContent>
 
         <TabsContent value="client" className="mt-0 min-w-0 space-y-6">
@@ -750,7 +761,7 @@ export default function DealDetail({ id }: { id: string }) {
           <DialogHeader>
             <DialogTitle>&ldquo;{deal.title}&rdquo; মুছে ফেলবে?</DialogTitle>
             <DialogDescription>
-              ক্লায়েন্টের তথ্য, টাইমলাইন আর proposal সব মুছে যাবে, ফেরানো যাবে না। শুধু বাতিল হয়ে থাকলে মোছার বদলে Cancelled-এ রাখাই ভালো। Proposal-এর ছবিগুলো Projects-এর &ldquo;Unused uploads&rdquo;-এ চলে যাবে।
+              ক্লায়েন্টের তথ্য, টাইমলাইন আর proposal সব মুছে যাবে, ফেরানো যাবে না। জমা নেওয়া টাকা হিসাবের আয়ে থেকে যাবে; ভুল জমা থাকলে আগে সেটা মুছে নাও। শুধু বাতিল হয়ে থাকলে মোছার বদলে Cancelled-এ রাখাই ভালো। Proposal-এর ছবিগুলো Projects-এর &ldquo;Unused uploads&rdquo;-এ চলে যাবে।
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-2">

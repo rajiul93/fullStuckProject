@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { CalendarDays, ChevronLeft, ChevronRight, ListPlus, Save, Settings2 } from 'lucide-react';
 import { ENTRY_KINDS, KIND_INFO, parseAmount, parseEntry, taka, todayInDhaka, type FinanceKind, type Side } from '@/lib/finance';
@@ -11,7 +12,7 @@ type Book = {
   date: string;
   month: string;
   categories: Category[];
-  day: { note: string; values: { categoryId: string; side: Side; amount: number; detail: string | null }[] };
+  day: { note: string; values: { categoryId: string; side: Side; amount: number; detail: string | null }[]; payments: { id: string; dealId: string | null; label: string; amount: number }[] };
   summary: {
     totals: Record<FinanceKind, { in: number; out: number }>;
     saved: number;
@@ -105,6 +106,11 @@ export default function MoneyBook() {
   const bad = Object.entries(values).filter(([, text]) => Number.isNaN(parseAmount(text))).map(([k]) => k);
   const sum = (kind: FinanceKind, side: Side) =>
     live.filter((c) => c.kind === kind).reduce((total, c) => total + (parseAmount(values[key(c.id, side)] ?? '') || 0), 0);
+
+  // Client payments come from the deal's জমা: shown and counted here, but changed there.
+  const payments = book?.day.payments ?? [];
+  const paidByClients = payments.reduce((total, payment) => total + payment.amount, 0);
+  const dayTotal = (kind: FinanceKind, side: Side) => sum(kind, side) + (kind === 'income' ? paidByClients : 0);
 
   async function save() {
     if (!book || saving) return;
@@ -287,6 +293,19 @@ export default function MoneyBook() {
                           <span className="truncate text-[13px] text-muted-foreground">{info.hint}</span>
                         </div>
                         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+                          {kind === 'income' &&
+                            payments.map((payment) => (
+                              <div key={payment.id} className="flex items-baseline justify-between gap-2 rounded-lg border border-emerald-400/30 px-2.5 py-1.5 text-sm">
+                                {payment.dealId ? (
+                                  <Link href={`/admin/clients/${payment.dealId}`} title="ক্লায়েন্টের জমা, বদলাতে হলে ওখানে" className="truncate hover:underline">
+                                    {payment.label}
+                                  </Link>
+                                ) : (
+                                  <span className="truncate">{payment.label}</span>
+                                )}
+                                <span className={`shrink-0 font-medium tabular-nums ${info.text}`}>{taka(payment.amount)}</span>
+                              </div>
+                            ))}
                           {rows.map((category) => (
                             <div key={category.id}>
                               <p className="mb-0.5 truncate text-sm">
@@ -306,12 +325,12 @@ export default function MoneyBook() {
                             </button>
                           )}
                         </div>
-                        {rows.length > 0 && (
+                        {(rows.length > 0 || (kind === 'income' && payments.length > 0)) && (
                           <p className="mt-2 border-t border-border pt-1.5 text-right text-sm">
                             {info.sides.map((side, index) => (
                               <span key={side.side}>
                                 {index ? ' · ' : ''}
-                                {side.label}: <strong>{taka(sum(kind, side.side))}</strong>
+                                {side.label}: <strong>{taka(dayTotal(kind, side.side))}</strong>
                               </span>
                             ))}
                           </p>
@@ -334,7 +353,7 @@ export default function MoneyBook() {
                     className={`${fieldClass} min-w-0 flex-1 py-1.5 text-base`}
                   />
                   <span className="shrink-0 text-sm text-muted-foreground">
-                    খরচ <strong className={KIND_INFO.expense.text}>{taka(sum('expense', 'in'))}</strong> · আয় <strong className={KIND_INFO.income.text}>{taka(sum('income', 'in'))}</strong>
+                    খরচ <strong className={KIND_INFO.expense.text}>{taka(sum('expense', 'in'))}</strong> · আয় <strong className={KIND_INFO.income.text}>{taka(dayTotal('income', 'in'))}</strong>
                     {dirty && <span className="ml-2 text-amber-300">সেভ করা হয়নি</span>}
                   </span>
                   <button
@@ -399,8 +418,8 @@ export default function MoneyBook() {
 type DayTotals = Book['summary']['days'][number];
 
 /**
- * The whole month at a glance: each day shows its total spending, and what was borrowed and
- * repaid (owner, 2026-12-20: no income, no per-category breakdown).
+ * The whole month at a glance: each day shows its total spending, its income (owner, 2026-12-26:
+ * client payments must show here), and what was borrowed and repaid. No per-category breakdown.
  * A click opens that day to type in. Days after today cannot be opened.
  */
 function MonthCalendar({ month, days, selected, today, onPick }: { month: string; days: DayTotals[]; selected: string; today: string; onPick: (day: string) => void }) {
@@ -428,13 +447,14 @@ function MonthCalendar({ month, days, selected, today, onPick }: { month: string
               type="button"
               disabled={future}
               onClick={() => onPick(day)}
-              aria-label={`${shortDay(day)}${row?.expense ? `, খরচ ${taka(row.expense)}` : ''}${row?.borrowed ? `, ধার ${taka(row.borrowed)}` : ''}${row?.repaid ? `, শোধ ${taka(row.repaid)}` : ''}`}
+              aria-label={`${shortDay(day)}${row?.expense ? `, খরচ ${taka(row.expense)}` : ''}${row?.income ? `, আয় ${taka(row.income)}` : ''}${row?.borrowed ? `, ধার ${taka(row.borrowed)}` : ''}${row?.repaid ? `, শোধ ${taka(row.repaid)}` : ''}`}
               className={`flex min-h-24 min-w-0 flex-col items-stretch gap-0.5 overflow-hidden rounded-lg border p-1 text-left text-sm font-medium leading-tight tabular-nums transition-colors hover:border-primary hover:bg-muted disabled:pointer-events-none disabled:opacity-35 sm:p-1.5 sm:text-base ${
                 day === today ? 'border-primary' : 'border-border'
               } ${day === selected ? 'bg-muted' : ''}`}
             >
               <span className={`text-base font-bold sm:text-lg ${day === today ? 'text-primary' : ''}`}>{bnNumber(Number(day.slice(8)))}</span>
               {row?.expense ? <Amount label="খরচ" value={row.expense} tone={KIND_INFO.expense.text} /> : null}
+              {row?.income ? <Amount label="আয়" value={row.income} tone={KIND_INFO.income.text} /> : null}
               {row?.borrowed ? <Amount label="ধার" value={row.borrowed} tone={KIND_INFO.debt.text} /> : null}
               {row?.repaid ? <Amount label="শোধ" value={row.repaid} tone={KIND_INFO.debt.text} /> : null}
             </button>
@@ -442,7 +462,7 @@ function MonthCalendar({ month, days, selected, today, onPick }: { month: string
         })}
       </div>
       <p className="pt-2 text-[13px] text-muted-foreground">
-        প্রতি দিনে মোট কত <span className={KIND_INFO.expense.text}>খরচ</span> হলো, কত <span className={KIND_INFO.debt.text}>ধার</span> নিলে আর কত <span className={KIND_INFO.debt.text}>শোধ</span> দিলে · কোনো দিনে ক্লিক করলে সেই দিনের হিসাব খুলবে
+        প্রতি দিনে মোট কত <span className={KIND_INFO.expense.text}>খরচ</span> আর <span className={KIND_INFO.income.text}>আয়</span> হলো, কত <span className={KIND_INFO.debt.text}>ধার</span> নিলে আর কত <span className={KIND_INFO.debt.text}>শোধ</span> দিলে · কোনো দিনে ক্লিক করলে সেই দিনের হিসাব খুলবে
       </p>
     </div>
   );
