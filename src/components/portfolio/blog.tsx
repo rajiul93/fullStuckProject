@@ -5,9 +5,9 @@ import { ArticleCard } from './article-card';
 import { Reveal } from './motion';
 import { Eyebrow } from './section-heading';
 
-/** The newest articles on the home page; a database problem leaves the section out, not the page. */
+/** The three newest articles on the home page (owner, 2026-12-26), the rest behind "View all articles"; a database problem leaves the section out, not the page. */
 export default async function PortfolioBlog() {
-  const posts = await listPosts(6).catch(() => []);
+  const posts = await listPosts(3).catch(() => []);
   if (!posts.length) return null;
   return (
     <section

@@ -22,6 +22,7 @@ export default async function BlogsPage() {
         className="portfolio-container portfolio-articles-page"
       >
         <SectionHeading
+          as="h1"
           id="writing-heading"
           eyebrow="Notes from my desk"
           title="Thoughts on building for the web."
